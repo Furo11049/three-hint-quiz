@@ -37,6 +37,10 @@ button:disabled{cursor:default}
 .opt{display:flex;justify-content:center;gap:8px;margin-top:14px}
 .snd{min-height:36px;padding:4px 12px;font-size:13px}
 .rd{width:100%;margin-bottom:8px}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.chips.two button{flex:1 1 44%}
+.chips button{font-weight:bold;box-shadow:0 3px 0 #d8c37a}
+.chips button.on{background:var(--navy);color:var(--yel);box-shadow:0 3px 0 #0e1535}
 </style>
 </head>
 <body>
@@ -46,23 +50,52 @@ button:disabled{cursor:default}
 <div class="opt"><button class="snd" id="sn">🔊 おと あり</button><button class="snd" id="vo">🗣 よみあげ あり</button></div>
 </main>
 <script>
-const Q=[
-{a:"ぞう",c:["きりん","カバ","サイ"],h:["アフリカや インドに すんでいるよ","耳が とても 大きいよ","長い はなを 手のように つかうよ"]},
-{a:"富士山",c:["阿蘇山","桜島","立山"],h:["世界いさんに えらばれているよ","しずおかけんと やまなしけんに またがるよ","日本で いちばん 高い 山だよ"]},
-{a:"月",c:["太陽","火星","北極星"],h:["毎日 少しずつ 形が かわって見えるよ","地球の まわりを まわっているよ","うさぎが もちつきを しているように 見えるよ"]},
-{a:"にじ",c:["かみなり","きり","ゆき"],h:["雨が やんだあとに 見えることが あるよ","七色と いわれているよ","空に 大きな アーチを かくよ"]},
-{a:"おすし",c:["カレー","うどん","てんぷら"],h:["日本の 食べ物で 世界でも 人気だよ","ごはんと 魚を つかうよ","わさびを つけて、しょうゆで 食べるよ"]},
-{a:"プログラム",c:["ちず","じしょ","えほん"],h:["ゲームや アプリは これで できているよ","コンピューターへの めいれいを 書いたものだよ","作る人は プログラマーと よばれるよ"]},
-{a:"北海道",c:["沖縄県","青森県","長野県"],h:["ジャガイモや 牛乳が 有名だよ","日本で いちばん 面積が 広いよ","「県」ではなく「道」が ついているよ"]},
-{a:"カブトムシ",c:["セミ","チョウ","トンボ"],h:["夏に 木の みつに あつまるよ","さなぎから せい虫に なるよ","オスには 大きな つのが あるよ"]},
-{a:"時計",c:["地球ぎ","ものさし","温度計"],h:["1日に 2回 同じ 時こくを さすよ","長い はりと 短い はりが あるよ","今 何時か おしえてくれるよ"]},
-{a:"ピアノ",c:["たいこ","リコーダー","ギター"],h:["けんばんが 88こ あるよ","白い けんと 黒い けんが あるよ","音楽室に あって、ゆびで ひいて 音を 出すよ"]},
-{a:"雪",c:["雨","あられ","くも"],h:["冬の 北国で たくさん つもるよ","空から おりてくる 小さな 氷の つぶだよ","ゆきだるまを 作れるよ"]},
-{a:"地球",c:["火星","木星","金星"],h:["太陽の まわりを 1年で 1しゅうするよ","表面の 7わりが 海だよ","わたしたちが すんでいる 星だよ"]}
-];
-const $=id=>document.getElementById(id),TOT=10;
-let qs,qi,score,shown,off,done,ch,snd=true,best=0,ac;
-try{best=+localStorage.getItem("3hq")||0}catch(e){}
+const Q=[];
+const q=(l,g,a,c,h)=>Q.push({l,g,a,c:c.split(","),h:h.split("/")});
+q(1,0,"ぞう","きりん,かば,さい","アフリカに すんでいるよ/はなが ながいよ/からだが とても おおきいよ");
+q(1,0,"いぬ","ねこ,うさぎ,さる","さんぽが すきだよ/わんわんと なくよ/ひとの ともだちと いわれるよ");
+q(1,0,"かえる","かめ,へび,さかな","みずの ちかくに すんでいるよ/おたまじゃくしが おおきく なるよ/ぴょんぴょん はねて げろげろと なくよ");
+q(1,1,"りんご","みかん,ばなな,ぶどう","あきに よく とれるよ/あかい ものが おおいよ/しゃりしゃり した くだものだよ");
+q(1,1,"たまご","おもち,ぱん,ちーず","にわとりが うむよ/しろや ちゃいろが あるよ/めだまやきや ゆでたまごに するよ");
+q(1,1,"すいか","もも,めろん,いちご","なつに よく たべるよ/そとは みどりで しまもようだよ/なかは あかくて たねが あるよ");
+q(1,2,"たいよう","つき,ほし,くも","ひるの そらに あるよ/とても あつくて あかるいよ/ひかりと ぬくもりを くれるよ");
+q(1,2,"あめ","ゆき,かぜ,かみなり","くもから ふってくるよ/ふると かさを さすよ/ながれて かわや うみに なるよ");
+q(1,2,"つき","たいよう,ほし,にじ","よるに みえるよ/まるく なったり ほそく なったりするよ/うさぎが もちつきを しているように みえるよ");
+q(1,3,"でんしゃ","ばす,ひこうき,ふね","せんろの うえを はしるよ/たくさんの ひとが のるよ/えきで とまるよ");
+q(1,3,"えんぴつ","はさみ,のり,じょうぎ","かばんに はいっているよ/じを かくときに つかうよ/けしごむで けせるよ");
+q(1,3,"かさ","ぼうし,くつ,てぶくろ","あめの ひに つかうよ/ひらいたり とじたり するよ/あたまの うえに さすよ");
+q(3,0,"ぞう","きりん,カバ,サイ","アフリカや インドに すんでいるよ/耳が とても 大きいよ/長い はなを 手のように つかうよ");
+q(3,0,"カブトムシ","セミ,チョウ,トンボ","夏に 木の みつに あつまるよ/さなぎから せい虫に なるよ/オスには 大きな つのが あるよ");
+q(3,0,"ペンギン","ワシ,スズメ,フクロウ","南きょくの 近くに すむ 鳥だよ/空は とべないけど およぐのが とくいだよ/よちよち 歩くよ");
+q(3,1,"おすし","カレー,うどん,てんぷら","日本の 食べ物で 世界でも 人気だよ/ごはんと 魚を つかうよ/わさびを つけて、しょうゆで 食べるよ");
+q(3,1,"カレー","ラーメン,うどん,そば","インドが ふるさとと いわれるよ/スパイスを たくさん つかうよ/ごはんに かけて 食べる 人気メニューだよ");
+q(3,1,"とうふ","チーズ,パン,もち","大豆から つくるよ/白くて やわらかいよ/みそしるに 入れたり ひややっこで 食べるよ");
+q(3,2,"月","太陽,火星,北極星","毎日 少しずつ 形が かわって見えるよ/地球の まわりを まわっているよ/うさぎが もちつきを しているように 見えるよ");
+q(3,2,"にじ","かみなり,きり,ゆき","雨が やんだあとに 見えることが あるよ/七色と いわれているよ/空に 大きな アーチを かくよ");
+q(3,2,"雪","雨,あられ,くも","冬の 北国で たくさん つもるよ/空から おりてくる 小さな 氷の つぶだよ/ゆきだるまを 作れるよ");
+q(3,2,"地球","火星,木星,金星","太陽の まわりを 1年で 1しゅうするよ/表面の 7わりが 海だよ/わたしたちが すんでいる 星だよ");
+q(3,3,"富士山","阿蘇山,桜島,立山","世界いさんに えらばれているよ/しずおかけんと やまなしけんに またがるよ/日本で いちばん 高い 山だよ");
+q(3,3,"北海道","沖縄県,青森県,長野県","ジャガイモや 牛乳が 有名だよ/日本で いちばん 面積が 広いよ/「県」ではなく「道」が ついているよ");
+q(3,3,"プログラム","ちず,じしょ,えほん","ゲームや アプリは これで できているよ/コンピューターへの めいれいを 書いたものだよ/作る人は プログラマーと よばれるよ");
+q(3,3,"時計","地球ぎ,ものさし,温度計","1日に 2回 同じ 時こくを さすよ/長い はりと 短い はりが あるよ/今 何時か おしえてくれるよ");
+q(3,3,"ピアノ","たいこ,リコーダー,ギター","けんばんが 88こ あるよ/白い けんと 黒い けんが あるよ/音楽室に あって、ゆびで ひいて 音を 出すよ");
+q(5,0,"クジラ","サメ,マグロ,タコ","海に すむが、さかなではないよ/赤ちゃんに ちちを のませるよ/地球で いちばん 大きな 動物だよ");
+q(5,0,"カメレオン","ワニ,ウミガメ,カエル","アフリカや マダガスカルに すむよ/両目が べつべつに 動くよ/まわりに あわせて 体の 色を かえるよ");
+q(5,0,"ミツバチ","アリ,チョウ,カ","女王を 中心に 集団で くらすよ/花から みつや 花ふんを 集めるよ/しりの はりで さすことが あるよ");
+q(5,1,"納豆","とうふ,みそ,しょうゆ","大豆から つくる 発酵食品だよ/ねばねばした 糸を ひくよ/ごはんに かけて 食べることが 多いよ");
+q(5,1,"チョコレート","キャラメル,クッキー,ガム","カカオの 実から つくるよ/あまくて 体温で とけやすいよ/バレンタインデーに おくる 国が あるよ");
+q(5,1,"梅干し","わさび,らっきょう,かまぼこ","日本の 昔からの 保存食だよ/すっぱくて しおからいよ/おにぎりの 具で 定番だよ");
+q(5,2,"木星","火星,金星,土星","ガスで できていて 地面が ないよ/大赤斑という 大きな もようが あるよ/太陽系で いちばん 大きな わくせいだよ");
+q(5,2,"火山","地しん,台風,津波","日本に たくさん あるよ/マグマが ふき出すよ/桜島や 浅間山が 有名だよ");
+q(5,2,"光合成","呼吸,蒸散,発芽","植物が 行うよ/太陽の 光を つかうよ/二酸化炭素と 水から 養分と 酸素を つくるよ");
+q(5,3,"国会","裁判所,内閣,市役所","日本の 法律を つくるよ/衆議院と 参議院で できているよ/東京の 永田町に あるよ");
+q(5,3,"金閣寺","銀閣寺,清水寺,東大寺","京都に ある お寺だよ/足利義満が 建てたよ/金ぱくを はった 建物だよ");
+q(5,3,"太平洋","大西洋,インド洋,日本海","世界で いちばん 大きな 海だよ/日本の 東がわに あるよ/アメリカ大陸と アジアの あいだに あるよ");
+const $=id=>document.getElementById(id);
+let TOT=10,LV=3,GS=[0,1,2,3],B={};
+let qs,qi,score,shown,off,done,ch,snd=true,ac;
+try{B=JSON.parse(localStorage.getItem("3hq2")||"{}")}catch(e){}
+const bk=()=>LV+"|"+GS.join("");
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function actx(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=="running")ac.resume()}catch(e){}return ac}
 function beep(f,d){if(!snd)return;const c=actx();if(!c)return;try{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+(d||.18));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||.18)+.02)}catch(e){}}
@@ -77,8 +110,16 @@ function hint(i){return "ヒント"+(i+1)+"。"+qs[qi].h[i]}
 function replay(){say(qs[qi].h.slice(0,shown).map((_,i)=>hint(i)).join("。"))}
 $("vo").onclick=()=>{vo=!vo;$("vo").textContent=vo?"🗣 よみあげ あり":"🔇 よみあげ なし";if(vo)say("よみあげ ありです");else try{speechSynthesis.cancel()}catch(e){}};
 if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined"){vo=false;$("vo").textContent="🔇 よみあげ できないよ";$("vo").disabled=true}
-function showTop(){$("app").innerHTML=`<div class="big"><p>3つの ヒントから こたえを あてよう！</p><p>ヒントは だんだん かんたんに なるよ。<br>はやく あてるほど 高とく点！</p><p>ヒント1で せいかい … <b>3てん</b><br>ヒント2で せいかい … <b>2てん</b><br>ヒント3で せいかい … <b>1てん</b></p><p>ベストスコア：${best} / ${TOT*3}</p><button class="go" onclick="start()">スタート</button></div>`}
-function start(){qs=shuf(Q).slice(0,TOT);qi=0;score=0;nextQ()}
+const GN=["🐘 どうぶつ","🍙 たべもの","🌍 しぜん","🏠 くらし・ちしき"],LN={1:"1・2ねん",3:"3・4ねん",5:"5・6ねん"};
+const pool=()=>Q.filter(x=>x.l==LV&&GS.includes(x.g));
+function setLv(v){LV=v;showTop()}
+function tg(g){const i=GS.indexOf(g);if(i>=0){if(GS.length>1)GS.splice(i,1)}else GS.push(g);GS.sort();showTop()}
+function showTop(){const n=Math.min(10,pool().length);
+$("app").innerHTML=`<div class="big"><p>3つの ヒントから こたえを あてよう！<br>はやく あてるほど 高とく点！<br>（ヒント1…3てん　2…2てん　3…1てん）</p>
+<p><b>がくねん</b></p><div class="chips">${[1,3,5].map(v=>`<button class="${v==LV?"on":""}" onclick="setLv(${v})">${LN[v]}</button>`).join("")}</div>
+<p><b>ジャンル</b></p><div class="chips two">${GN.map((t,g)=>`<button class="${GS.includes(g)?"on":""}" onclick="tg(${g})">${t}</button>`).join("")}</div>
+<p>${n}もん　／　ベストスコア：${B[bk()]||0} / ${n*3}</p><button class="go" onclick="start()">スタート</button></div>`}
+function start(){qs=shuf(pool()).slice(0,10);TOT=qs.length;qi=0;score=0;nextQ()}
 function nextQ(){const q=qs[qi];shown=1;off=[];done=false;ch=shuf([q.a,...q.c]);draw("");say("もんだい"+(qi+1)+"。"+hint(0))}
 function draw(m){const q=qs[qi];let h=`<div class="bar"><span>もんだい ${qi+1} / ${TOT}</span><span>⭐ ${score}てん</span></div>`;
 q.h.forEach((t,i)=>{h+=i<shown?`<div class="h"><i>ヒント${i+1}</i><span>${t}</span></div>`:`<div class="h lock"><i>ヒント${i+1}</i><span>？？？</span></div>`});
@@ -94,9 +135,9 @@ function pick(i){if(done)return;const q=qs[qi];
 if(ch[i]==q.a){const p=4-shown;score+=p;done=true;beep(660);setTimeout(()=>beep(880),140);draw(`🎉 せいかい！ +${p}てん`);say("せいかい！")}
 else{off.push(i);beep(180,.25);if(shown<3){shown++;draw("❌ ざんねん！ ヒントが ふえたよ");say("ざんねん。"+hint(shown-1))}else{done=true;draw(`こたえは「${q.a}」でした`);say("こたえは、"+q.a+"、でした")}}}
 function nxt(){qi++;if(qi>=TOT)end();else nextQ()}
-function end(){const nb=score>best;if(nb){best=score;try{localStorage.setItem("3hq",best)}catch(e){}}
-const r=score>=26?"クイズ王！":score>=20?"クイズめいじん！":score>=12?"なかなか すごい！":"つぎは もっと とれるよ！";
-$("app").innerHTML=`<div class="big"><p>けっか</p><p class="n">${score}<span style="font-size:22px"> / ${TOT*3}</span></p><p><b>${r}</b></p>${nb?"<p>🎊 ベストスコア こうしん！</p>":`<p>ベストスコア：${best}</p>`}<button class="go" onclick="start()">もういちど あそぶ</button></div>`}
+function end(){const k=bk(),nb=score>(B[k]||0);if(nb){B[k]=score;try{localStorage.setItem("3hq2",JSON.stringify(B))}catch(e){}}
+const m=TOT*3,r=score>=m*.85?"クイズ王！":score>=m*.65?"クイズめいじん！":score>=m*.4?"なかなか すごい！":"つぎは もっと とれるよ！";
+$("app").innerHTML=`<div class="big"><p>けっか</p><p class="n">${score}<span style="font-size:22px"> / ${m}</span></p><p><b>${r}</b></p>${nb?"<p>🎊 ベストスコア こうしん！</p>":`<p>ベストスコア：${B[k]||0}</p>`}<button class="go" onclick="start()">もういちど あそぶ</button><button class="go" style="background:#fff;box-shadow:0 3px 0 #d8c37a" onclick="showTop()">がくねん・ジャンルを えらぶ</button></div>`}
 showTop();
 </script>
 </body>
