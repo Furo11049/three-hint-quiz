@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>スリーヒントクイズ</title>
+<style>
+:root{--navy:#1f2a5a;--yel:#ffd23f;--bg:#fff4cc;--ok:#16a34a;--ng:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;padding:max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));background:var(--bg);color:var(--navy);font-family:"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo",sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:440px}
+header{background:var(--navy);color:var(--yel);border-radius:16px;padding:10px 14px;text-align:center;margin-bottom:12px}
+header h1{margin:0;font-size:22px}
+.bar{display:flex;justify-content:space-between;font-weight:bold;margin:0 4px 10px}
+button{font:inherit;color:inherit;border:0;border-radius:14px;padding:12px;min-height:48px;cursor:pointer;background:#fff;box-shadow:0 3px 0 #d8c37a}
+button:active{transform:translateY(3px);box-shadow:none}
+button:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+button:disabled{cursor:default}
+.h{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:center;min-height:62px;animation:in .3s}
+.h.lock{background:#f3e7ae;color:#8a7a3a;animation:none}
+.h i{font-style:normal;flex:none;background:var(--navy);color:var(--yel);border-radius:10px;padding:4px 8px;font-size:13px;font-weight:bold}
+.h.lock i{background:#cdbd78;color:#fff}
+@keyframes in{from{opacity:0;transform:translateX(-12px)}}
+.pt{text-align:center;margin:10px 0;font-size:15px}
+.pt b{font-size:22px;background:var(--yel);border-radius:10px;padding:0 10px}
+.ch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.ch button{font-size:18px;font-weight:bold}
+.ch .no{background:#e5e1d0;color:#8a8570;text-decoration:line-through;box-shadow:none}
+.ch .yes{background:var(--ok);color:#fff;box-shadow:none}
+.more{width:100%;background:var(--navy);color:#fff;box-shadow:0 3px 0 #0e1535}
+#res{text-align:center;font-weight:bold;font-size:18px;margin:8px 0;min-height:28px}
+.big{text-align:center;padding:10px 4px}
+.big p{margin:8px 0;line-height:1.7}
+.big .n{font-size:56px;font-weight:bold;color:var(--navy);line-height:1.1}
+.go{width:100%;background:var(--yel);font-weight:bold;font-size:20px;box-shadow:0 3px 0 #c79b00;margin-top:8px}
+.opt{display:flex;justify-content:center;gap:8px;margin-top:14px}
+.snd{min-height:36px;padding:4px 12px;font-size:13px}
+.rd{width:100%;margin-bottom:8px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>スリーヒントクイズ</h1></header>
+<div id="app"></div>
+<div class="opt"><button class="snd" id="sn">🔊 おと あり</button><button class="snd" id="vo">🗣 よみあげ あり</button></div>
+</main>
+<script>
+const Q=[
+{a:"ぞう",c:["きりん","カバ","サイ"],h:["アフリカや インドに すんでいるよ","耳が とても 大きいよ","長い はなを 手のように つかうよ"]},
+{a:"富士山",c:["阿蘇山","桜島","立山"],h:["世界いさんに えらばれているよ","しずおかけんと やまなしけんに またがるよ","日本で いちばん 高い 山だよ"]},
+{a:"月",c:["太陽","火星","北極星"],h:["毎日 少しずつ 形が かわって見えるよ","地球の まわりを まわっているよ","うさぎが もちつきを しているように 見えるよ"]},
+{a:"にじ",c:["かみなり","きり","ゆき"],h:["雨が やんだあとに 見えることが あるよ","七色と いわれているよ","空に 大きな アーチを かくよ"]},
+{a:"おすし",c:["カレー","うどん","てんぷら"],h:["日本の 食べ物で 世界でも 人気だよ","ごはんと 魚を つかうよ","わさびを つけて、しょうゆで 食べるよ"]},
+{a:"プログラム",c:["ちず","じしょ","えほん"],h:["ゲームや アプリは これで できているよ","コンピューターへの めいれいを 書いたものだよ","作る人は プログラマーと よばれるよ"]},
+{a:"北海道",c:["沖縄県","青森県","長野県"],h:["ジャガイモや 牛乳が 有名だよ","日本で いちばん 面積が 広いよ","「県」ではなく「道」が ついているよ"]},
+{a:"カブトムシ",c:["セミ","チョウ","トンボ"],h:["夏に 木の みつに あつまるよ","さなぎから せい虫に なるよ","オスには 大きな つのが あるよ"]},
+{a:"時計",c:["地球ぎ","ものさし","温度計"],h:["1日に 2回 同じ 時こくを さすよ","長い はりと 短い はりが あるよ","今 何時か おしえてくれるよ"]},
+{a:"ピアノ",c:["たいこ","リコーダー","ギター"],h:["けんばんが 88こ あるよ","白い けんと 黒い けんが あるよ","音楽室に あって、ゆびで ひいて 音を 出すよ"]},
+{a:"雪",c:["雨","あられ","くも"],h:["冬の 北国で たくさん つもるよ","空から おりてくる 小さな 氷の つぶだよ","ゆきだるまを 作れるよ"]},
+{a:"地球",c:["火星","木星","金星"],h:["太陽の まわりを 1年で 1しゅうするよ","表面の 7わりが 海だよ","わたしたちが すんでいる 星だよ"]}
+];
+const $=id=>document.getElementById(id),TOT=10;
+let qs,qi,score,shown,off,done,ch,snd=true,best=0,ac;
+try{best=+localStorage.getItem("3hq")||0}catch(e){}
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function actx(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=="running")ac.resume()}catch(e){}return ac}
+function beep(f,d){if(!snd)return;const c=actx();if(!c)return;try{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+(d||.18));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||.18)+.02)}catch(e){}}
+document.addEventListener("pointerdown",()=>actx(),{once:true});
+$("sn").onclick=()=>{snd=!snd;if(snd)beep(660);$("sn").textContent=snd?"🔊 おと あり":"🔇 おと なし"};
+let vo=true;
+let jv=null;
+function pickVoice(){try{jv=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang))||null}catch(e){}}
+if(window.speechSynthesis){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
+function say(t){if(!vo||!window.speechSynthesis)return;try{speechSynthesis.cancel();setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";if(jv)u.voice=jv;u.rate=.95;u.volume=1;speechSynthesis.resume();speechSynthesis.speak(u)},80)}catch(e){}}
+function hint(i){return "ヒント"+(i+1)+"。"+qs[qi].h[i]}
+function replay(){say(qs[qi].h.slice(0,shown).map((_,i)=>hint(i)).join("。"))}
+$("vo").onclick=()=>{vo=!vo;$("vo").textContent=vo?"🗣 よみあげ あり":"🔇 よみあげ なし";if(vo)say("よみあげ ありです");else try{speechSynthesis.cancel()}catch(e){}};
+if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined"){vo=false;$("vo").textContent="🔇 よみあげ できないよ";$("vo").disabled=true}
+function showTop(){$("app").innerHTML=`<div class="big"><p>3つの ヒントから こたえを あてよう！</p><p>ヒントは だんだん かんたんに なるよ。<br>はやく あてるほど 高とく点！</p><p>ヒント1で せいかい … <b>3てん</b><br>ヒント2で せいかい … <b>2てん</b><br>ヒント3で せいかい … <b>1てん</b></p><p>ベストスコア：${best} / ${TOT*3}</p><button class="go" onclick="start()">スタート</button></div>`}
+function start(){qs=shuf(Q).slice(0,TOT);qi=0;score=0;nextQ()}
+function nextQ(){const q=qs[qi];shown=1;off=[];done=false;ch=shuf([q.a,...q.c]);draw("");say("もんだい"+(qi+1)+"。"+hint(0))}
+function draw(m){const q=qs[qi];let h=`<div class="bar"><span>もんだい ${qi+1} / ${TOT}</span><span>⭐ ${score}てん</span></div>`;
+q.h.forEach((t,i)=>{h+=i<shown?`<div class="h"><i>ヒント${i+1}</i><span>${t}</span></div>`:`<div class="h lock"><i>ヒント${i+1}</i><span>？？？</span></div>`});
+if(!done)h+=`<div class="pt">いま せいかいすると <b>${4-shown}</b> てん</div>`;
+h+='<div class="ch">';ch.forEach((c,i)=>{const cl=done&&c==q.a?"yes":off.includes(i)?"no":"";h+=`<button class="${cl}" ${done||off.includes(i)?"disabled":""} onclick="pick(${i})">${c}</button>`});h+="</div>";
+if(!done)h+=`<button class="rd" onclick="replay()">🔈 もういちど よむ</button>`;
+if(!done&&shown<3)h+=`<button class="more" onclick="more()">つぎの ヒントを みる</button>`;
+h+=`<div id="res" aria-live="polite">${m}</div>`;
+if(done)h+=`<button class="go" onclick="nxt()">${qi==TOT-1?"けっかを みる":"つぎの もんだい"}</button>`;
+$("app").innerHTML=h}
+function more(){if(shown<3){shown++;draw("");say(hint(shown-1))}}
+function pick(i){if(done)return;const q=qs[qi];
+if(ch[i]==q.a){const p=4-shown;score+=p;done=true;beep(660);setTimeout(()=>beep(880),140);draw(`🎉 せいかい！ +${p}てん`);say("せいかい！")}
+else{off.push(i);beep(180,.25);if(shown<3){shown++;draw("❌ ざんねん！ ヒントが ふえたよ");say("ざんねん。"+hint(shown-1))}else{done=true;draw(`こたえは「${q.a}」でした`);say("こたえは、"+q.a+"、でした")}}}
+function nxt(){qi++;if(qi>=TOT)end();else nextQ()}
+function end(){const nb=score>best;if(nb){best=score;try{localStorage.setItem("3hq",best)}catch(e){}}
+const r=score>=26?"クイズ王！":score>=20?"クイズめいじん！":score>=12?"なかなか すごい！":"つぎは もっと とれるよ！";
+$("app").innerHTML=`<div class="big"><p>けっか</p><p class="n">${score}<span style="font-size:22px"> / ${TOT*3}</span></p><p><b>${r}</b></p>${nb?"<p>🎊 ベストスコア こうしん！</p>":`<p>ベストスコア：${best}</p>`}<button class="go" onclick="start()">もういちど あそぶ</button></div>`}
+showTop();
+</script>
+</body>
+</html>
