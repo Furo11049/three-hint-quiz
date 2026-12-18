@@ -320,9 +320,18 @@ const arcade = (() => {
   function positionStarterToys(queue) {
     document.querySelectorAll(".set-prize").forEach(toy => {
       const prize = queue[Number(toy.dataset.slot)];
-      point(toy, prize.x, prize.z);
-      toy.style.zIndex = document.body.dataset.screen === "starter" ? Math.round(prize.z) : 1;
+      pointToy(toy, prize.x, prize.z);
     });
+  }
+
+  function craneMechanism() {
+    return `<div class="crane-rails"></div>
+      <div class="crane-gantry" id="crane-gantry"><i></i><i></i></div>
+      <div class="crane-lift" id="crane-lift">
+        <div class="crane-head"><i></i></div>
+        <span class="crane-cable"></span>
+        <div class="crane-claw"><span class="claw-model"></span></div>
+      </div>`;
   }
 
   function showStarter(selection = starterSelection, animateArrival = false) {
@@ -337,11 +346,7 @@ const arcade = (() => {
       <p class="starter-progress">${finished ? "クレーン台の 景品：" + starter.queue.length + "体" : "ならんだ 景品 " + starter.drawn + " / " + starterLimit}</p>
       <div class="crane-cabinet starter-cabinet" aria-label="ぬいぐるみが 前後左右に ならんだ クレーン台">
         <div class="crane-glass">
-          <div class="crane-gantry starter-rail"></div>
-          <div class="crane-lift starter-arm" aria-hidden="true">
-            <span class="crane-head">★</span><span class="crane-cable"></span>
-            <div class="crane-claw"><i></i><i></i></div>
-          </div>
+          ${craneMechanism()}
           ${starterToys(starter.queue, canPlay ? starterSelection : -1)}
         </div>
       </div>
@@ -355,8 +360,8 @@ const arcade = (() => {
       : '<p>🔒 クイズを さいごまで あそんで、チケットを もらうと アームを うごかせるよ。</p><button class="go" onclick="arcade.navigate(\'home\')">クイズへ</button>'}
     </section>`;
     positionStarterToys(starter.queue);
-    point(document.querySelector(".starter-arm"), 50, 20);
-    point(document.querySelector(".starter-rail"), 50, 20);
+    point(byId("crane-lift"), 50, 20);
+    point(byId("crane-gantry"), 50, 20);
     if (animateArrival) {
       const latest = document.querySelector(".set-prize:last-child");
       latest.classList.add("starter-arrival");
@@ -398,20 +403,16 @@ const arcade = (() => {
     const prize = roster.get(target.id);
     setPage("crane");
     if (!keepAim) craneAim = {x: 50, z: 50};
-    byId("app").innerHTML = `<section class="arcade-panel play-panel">
+    byId("app").innerHTML = `<section class="arcade-panel play-panel crane-panel">
       <h2>UFOキャッチャー</h2>
       <div class="target-name">${practiceTarget ? "れんしゅう　" : ""}${prize.name} ${stars(prize)} ${practiceTarget ? "" : ownershipBadge(prize.id)}</div>
       <div class="crane-cabinet" id="cabinet" data-prize="${target.id}" data-target-x="${target.x}" data-target-z="${target.z}" aria-hidden="true">
         <div class="crane-glass">
           <span class="crane-chute"></span>
           ${starterToys(state.starter?.queue || [])}
-          <div class="crane-gantry" id="crane-gantry"></div>
+          ${craneMechanism()}
           <div id="prize-toy" class="prize-toy" style="--character-color:${prize.color};--toy-tilt:${target.tilt || 0}deg">${art(prize)}</div>
           <div id="aim-marker" class="aim-marker"></div>
-          <div id="crane-lift" class="crane-lift">
-            <span class="crane-head">★</span><span class="crane-cable"></span>
-            <div class="crane-claw"><i></i><i></i></div>
-          </div>
         </div>
       </div>
       <div class="crane-controls">
@@ -419,16 +420,16 @@ const arcade = (() => {
           <span class="stick-base" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span class="stick-shaft" aria-hidden="true"></span><span class="stick-knob" aria-hidden="true"></span>
         </button>
-        <div class="crane-actions">
-          <button id="crane-drop" class="go" onclick="arcade.drop()">アームを おろす</button>
-          ${state.companion ? '<button class="secondary buddy-help" onclick="arcade.coachCrane()">あいぼうに きく</button>' : ""}
-        </div>
+        <button id="crane-drop" class="crane-drop" type="button" aria-label="アームを おろす" aria-describedby="crane-stick-help" onclick="arcade.drop()">
+          <span class="drop-socket" aria-hidden="true"><span class="drop-cap"></span></span>
+        </button>
       </div>
-      <p id="crane-stick-help" class="crane-stick-help">スティックを たおして いどう<span class="sr-only">。矢印キーでも 操作できます。</span></p>
+      <p id="crane-stick-help" class="crane-stick-help">スティックで いどう。まるい ボタンで キャッチ！<span class="sr-only">矢印キーでも 移動できます。</span></p>
       <p id="crane-message" class="crane-message" aria-live="polite">${message || "光る まるを ぬいぐるみの 下に あわせよう。"}</p>
+      ${state.companion ? '<button class="secondary buddy-help" onclick="arcade.coachCrane()">あいぼうに きく</button>' : ""}
       <div id="crane-companion">${companionLine("まんなかを ねらおう！")}</div>
     </section>`;
-    point(byId("prize-toy"), target.x, target.z);
+    pointToy(byId("prize-toy"), target.x, target.z);
     positionStarterToys(state.starter?.queue || []);
     aim();
     bindStick(byId("crane-stick"));
@@ -441,6 +442,12 @@ const arcade = (() => {
     element.style.setProperty("--depth", (11 + z * .17) + "%");
     element.style.setProperty("--scale", scale);
     element.style.setProperty("--span", (55 + z * .24) + "%");
+    element.style.setProperty("--mechanism-scale", .82 + z * .0023);
+  }
+
+  function pointToy(toy, x, z) {
+    point(toy, x, z);
+    toy.style.zIndex = 2 + Math.round(z);
   }
 
   const clampCrane = value => Math.max(0, Math.min(100, value));
@@ -472,6 +479,7 @@ const arcade = (() => {
   function bindStick(stick) {
     const directions = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
     let pointer = null;
+    let origin;
     let lastTime = 0;
     function frame(time) {
       if (!stickMove || busy || page !== "crane" || !stick.isConnected) return resetStick();
@@ -481,19 +489,26 @@ const arcade = (() => {
       stickFrame = requestAnimationFrame(frame);
     }
     function tilt(event) {
-      const bounds = stick.getBoundingClientRect();
-      const range = bounds.width * .3;
-      const x = (event.clientX - bounds.left - bounds.width / 2) / range;
-      const z = (event.clientY - bounds.top - bounds.height / 2) / range;
+      const x = (event.clientX - origin.x) / origin.range;
+      const z = (event.clientY - origin.y) / origin.range;
       const scale = Math.max(1, Math.hypot(x, z));
       stickMove = {x: x / scale, z: z / scale};
-      stick.style.setProperty("--stick-x", `${stickMove.x * 23}px`);
-      stick.style.setProperty("--stick-y", `${stickMove.z * 18}px`);
-      stick.style.setProperty("--stick-tilt", `${stickMove.x * -23}deg`);
+      const tipX = stickMove.x * 23;
+      const tipY = stickMove.z * 18;
+      stick.style.setProperty("--stick-x", `${tipX}px`);
+      stick.style.setProperty("--stick-y", `${tipY}px`);
+      stick.style.setProperty("--stick-tilt", `${-Math.atan2(tipX, 45 - tipY)}rad`);
     }
     stick.addEventListener("pointerdown", event => {
       if (busy || pointer !== null || event.button !== 0) return;
       pointer = event.pointerId;
+      const bounds = stick.getBoundingClientRect();
+      const grabbedKnob = event.target.closest(".stick-knob, .stick-shaft");
+      origin = {
+        x: grabbedKnob ? event.clientX : bounds.left + bounds.width / 2,
+        y: grabbedKnob ? event.clientY : bounds.top + bounds.height / 2,
+        range: bounds.width * .3
+      };
       stick.setPointerCapture(pointer);
       tilt(event);
       lastTime = performance.now();
@@ -536,6 +551,7 @@ const arcade = (() => {
     const item = toy.getBoundingClientRect();
     const grip = claw.getBoundingClientRect();
     toy.classList.add("carried");
+    toy.style.removeProperty("z-index");
     Object.assign(toy.style, {
       left: `${item.left - grip.left}px`,
       top: `${item.top - grip.top}px`,
@@ -559,7 +575,7 @@ const arcade = (() => {
     toy.style.removeProperty("left");
     toy.style.removeProperty("width");
     glass.append(toy);
-    point(toy, destination.x, destination.z);
+    pointToy(toy, destination.x, destination.z);
     const end = toy.getBoundingClientRect();
     await toy.animate([
       {translate: `${start.left - end.left}px ${start.top - end.top}px`, rotate: "-10deg"},
@@ -614,6 +630,7 @@ const arcade = (() => {
       await wait(reduced.matches ? 70 : 150);
       cabinet.classList.remove("dropping");
       cabinet.dataset.phase = "lift";
+      feedback.textContent = "アームが あがるよ…";
       arcadeAudio.play("lift");
       await wait(step);
       if (outcome === "catch" || outcome === "travel-slip") {
@@ -622,6 +639,7 @@ const arcade = (() => {
         const z = start.z + (finish.z - start.z) * progress;
         cabinet.classList.add("to-chute");
         cabinet.dataset.phase = "travel";
+        feedback.textContent = "取り出し口へ はこんでるよ…";
         point(lift, x, z);
         point(gantry, 50, z);
         arcadeAudio.play("travel");

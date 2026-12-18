@@ -257,29 +257,90 @@ h2, h3, p { margin: 0; }
 .target-name { margin: 7px 0 9px; font-weight: 850; font-size: .88rem; }
 .target-name .rarity { margin-left: 6px; }
 .crane-cabinet {
-  isolation: isolate; position: relative; width: min(100%, 460px); margin: auto;
-  border-radius: 13px; background: #0c2258;
-  box-shadow: 0 0 14px #28e8ff68, 0 9px 18px #080b25;
+  isolation: isolate;
+  position: relative;
+  width: min(100%, 460px);
+  margin: 5px auto 0;
+  padding: 4px;
+  border: 1px solid #b6f7ff;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #ffd2f6, #7cefff 14%, #315fbb 34%, #fd8ef1 58%, #4ddfff 83%, #a1edff);
+  box-shadow: 0 0 0 2px #14517b, 0 0 0 4px #0b1129, -4px 0 15px 2px #20ddffbd, 4px 0 15px 2px #ed59e691, 0 7px 0 3px #050717;
+}
+.crane-cabinet::after {
+  position: absolute;
+  inset: 1px;
+  z-index: 2;
+  content: "";
+  pointer-events: none;
+  border-radius: 14px;
+  border: 1px solid #e6faff;
+  box-shadow: inset 0 0 3px #fff, inset 0 0 10px #5ed8ffb3, -1px 0 8px #f66cce7a, 1px 0 9px #4ceeffc7;
 }
 .crane-glass {
   --toy-size: clamp(65px, 23vw, 111px);
-  position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: inherit;
-  background: url("arcade-art/crane.webp") center / 100% 100% no-repeat, radial-gradient(ellipse at 50% 40%, #255a9e, #0d225d 70%);
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #0b2c66 url("arcade-art/crane.webp?v=2") center / 100% 100% no-repeat;
+  box-shadow: inset 0 0 0 1px #001030, inset 0 0 17px #020a2b;
 }
 .crane-glass::after {
-  position: absolute; inset: 3% 4%; content: ""; pointer-events: none; z-index: 4;
-  background: linear-gradient(126deg, #f4ffff27, transparent 23% 37%, #beedff1e 37% 39%, transparent 39% 90%, #a9f6ff26);
+  position: absolute;
+  inset: 4% 4% 6%;
+  content: "";
+  pointer-events: none;
+  z-index: 120;
+  background: linear-gradient(123deg, #d4faff29, transparent 20% 41%, #d6faff18 41.3% 43%, transparent 43.3% 87%, #84eaff25);
 }
+.crane-rails, .crane-rails::before, .crane-rails::after { position: absolute; inset: 0; }
+.crane-rails { z-index: 103; pointer-events: none; }
+.crane-rails::before, .crane-rails::after {
+  content: "";
+  background: linear-gradient(128deg, #091733 14%, #60a0ca 20%, #d4f1fa 23%, #517f9e 25%, #18314d 27%, #3f6390 31%);
+  clip-path: polygon(21% 8%, 23.5% 8%, 12.5% 31%, 8.4% 31%, 8.4% 28%, 20.7% 8.2%);
+}
+.crane-rails::after { transform: scaleX(-1); }
 .crane-gantry {
-  position: absolute; z-index: 2; top: var(--depth); left: 50%; width: var(--span);
-  height: 8px; border-radius: 8px; transform: translateX(-50%);
-  background: linear-gradient(#6d8ba4, #f1faff 28%, #a4c4da 45%, #385875 65%, #121c37);
-  box-shadow: 0 1px 2px #09112d, 0 3px 7px #071b4aa3;
+  position: absolute;
+  z-index: 105;
+  top: var(--depth);
+  left: 50%;
+  width: var(--span);
+  height: clamp(8px, 3vw, 15px);
+  border: 1px solid #162a46;
+  border-radius: 3px;
+  transform: translateX(-50%);
+  background: linear-gradient(#effdff 0%, #8aacbc 19%, #344f72 37% 50%, #a4bfce 57%, #3d5978 71%, #14243c 88%);
+  box-shadow: 0 3px 0 #081730, 0 6px 8px #020c29a1, 0 -1px 3px #76deff9e;
 }
+.crane-gantry i {
+  position: absolute;
+  top: -36%;
+  left: 0;
+  width: 7%;
+  height: 173%;
+  border: 1px solid #627f9b;
+  border-radius: 4px;
+  transform: translateX(-35%);
+  background: linear-gradient(138deg, #daeaf1, #667f9c 32%, #293958 52%, #172844 80%, #819fba);
+  box-shadow: 0 3px 3px #030d2a;
+}
+.crane-gantry i + i { inset-inline: auto 0; transform: translateX(35%); }
 .crane-chute {
-  position: absolute; z-index: 1; width: 17%; height: 10%; border: 2px solid #81eaff; border-radius: 30%;
-  background: linear-gradient(#020617, #101b32); left: 11%; bottom: 6%; transform: skewX(-12deg);
-  box-shadow: inset 0 3px 9px #000, 0 1px 1px #e0ffff, 0 0 9px #48e9f27d;
+  position: absolute;
+  z-index: 1;
+  width: 17%;
+  height: 10%;
+  left: 11%;
+  bottom: 6%;
+  transform: skewX(-12deg);
+  border: 2px solid #abf5ff;
+  border-radius: 30%;
+  background: linear-gradient(#01030b 48%, #081a36 72%, #254a67);
+  box-shadow: inset 0 4px 6px #000, 0 3px 0 #10284e, 0 0 10px #48e9f2bc;
 }
 .prize-toy, .aim-marker { position: absolute; left: var(--x); top: var(--y); }
 .prize-toy {
@@ -291,25 +352,105 @@ h2, h3, p { margin: 0; }
 }
 .prize-toy .mascot-art { filter: contrast(1.08) saturate(1.04); }
 .prize-toy.carried { transform: rotate(var(--toy-tilt, 0deg)); }
-.aim-marker { transform: translate(-50%, -50%) scale(var(--scale)); z-index: 3; width: 43px; height: 19px; border: 2px solid #fff68f; border-radius: 50%; box-shadow: 0 0 9px #ffeb67, inset 0 0 7px #ffeb67; }
-.aim-marker::after { content: "+"; position: absolute; inset: 0; color: #fff9cf; line-height: 14px; font-weight: 900; }
-.crane-lift { position: absolute; z-index: 3; left: var(--x); top: var(--depth); width: 50px; height: max(69px, calc(var(--y) - var(--depth) - var(--toy-size) * .46)); transform: translateX(-50%); }
-.crane-head {
-  position: absolute; z-index: 2; top: 0; left: 50%; transform: translateX(-50%);
-  width: 42px; height: 24px; border: 2px solid #bacfea; border-radius: 6px;
-  background: linear-gradient(#9aadcf, #3d4f82 55%, #1f244c);
-  box-shadow: 0 4px 1px #1c284a; color: var(--yellow); font-size: .82rem; line-height: 20px;
+.aim-marker {
+  z-index: 104;
+  transform: translate(-50%, -50%) scale(var(--scale));
+  width: 43px;
+  height: 19px;
+  border: 2px solid #fff68f;
+  border-radius: 50%;
+  box-shadow: 0 0 9px #ffeb67, inset 0 0 7px #ffeb67;
 }
-.crane-cable { position: absolute; top: 21px; left: calc(50% - 2px); width: 5px; height: 15px; background: linear-gradient(90deg, #4b5576, #e9f3ff, #5e789a); transition: height .43s; }
-.crane-claw { position: absolute; z-index: 3; top: 31px; left: 0; filter: drop-shadow(0 1px 2px #071737); width: 50px; height: 34px; transition: top .43s; }
-.crane-claw::before { content: ""; display: block; position: absolute; width: 18px; height: 13px; left: 16px; top: 0; border-radius: 4px; background: linear-gradient(90deg, #687799, #e4ecf8 38%, #455779); }
-.crane-claw i { position: absolute; z-index: 1; inset: 8px 50% 0 0; background: linear-gradient(125deg, #57698d, #bcd0ee 39%, #f7fbff 49%, #7d9ac2 56%, #354e75 73%, #d9e8f7 92%); clip-path: polygon(91% 0, 100% 27%, 58% 38%, 27% 73%, 44% 100%, 25% 100%, 0 68%, 38% 26%); transition: transform .2s; }
-.crane-claw i+i { inset-inline: 50% 0; transform: scaleX(-1); }
-.dropping .crane-cable { height: calc(100% - 20px); }
-.dropping .crane-claw { top: calc(100% - 7px); }
-.grip .crane-claw i { transform: translateX(5px) rotate(-14deg); }
-.grip .crane-claw i+i { transform: translateX(-5px) scaleX(-1) rotate(-14deg); }
-.to-chute .crane-lift, .to-chute .crane-gantry { transition: width .4s, left .4s, top .4s; }
+.aim-marker::after {
+  content: "+";
+  position: absolute;
+  inset: 0;
+  color: #fff9cf;
+  line-height: 14px;
+  font-weight: 900;
+}
+.dropping .aim-marker, .to-chute .aim-marker { opacity: .32; }
+.crane-lift {
+  --claw-size: clamp(56px, 19vw, 82px);
+  --claw-rest: 20px;
+  position: absolute;
+  z-index: 110;
+  left: var(--x);
+  top: var(--depth);
+  width: var(--claw-size);
+  height: max(76px, calc(var(--y) - var(--depth) - var(--toy-size) * .46));
+  transform: translateX(-50%);
+}
+.crane-head {
+  position: absolute;
+  z-index: 2;
+  top: -3px;
+  left: 50%;
+  width: 63%;
+  height: 25px;
+  transform: translateX(-50%) scale(var(--mechanism-scale));
+  transform-origin: center 16%;
+  border: 1px solid #c6e4f0;
+  border-radius: 5px 5px 8px 8px;
+  background:
+    linear-gradient(122deg, #dbeaf362 10%, transparent 32% 79%, #60beee51 80%),
+    linear-gradient(#a5bbcb 0%, #f0fdff 15%, #809bad 26%, #3f5c75 32%, #203753 77%, #6c91a7 90%);
+  box-shadow: 0 4px 0 #0b152c, 1px 6px 8px #050f2aab;
+}
+.crane-head::before {
+  content: "";
+  position: absolute;
+  inset: 38% 13% 25%;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #0b162d 0 2px, #56708a 2px 4px);
+}
+.crane-head i {
+  position: absolute;
+  right: 11%;
+  bottom: 25%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #bcfcff;
+  box-shadow: 0 0 5px #46efff;
+}
+.crane-cable {
+  position: absolute;
+  top: 19px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: calc(var(--claw-rest) - 5px);
+  border-radius: 1px;
+  background: repeating-linear-gradient(140deg, transparent 0 2px, #091a3980 2px 3px), linear-gradient(90deg, #20324a, #f6fbff, #526d89);
+  box-shadow: 1px 0 3px #071733c7;
+  transition: height .43s cubic-bezier(.28,.02,.52,1);
+}
+.crane-claw {
+  position: absolute;
+  top: var(--claw-rest);
+  left: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  z-index: 3;
+  transition: top .43s cubic-bezier(.28,.02,.52,1);
+}
+.claw-model {
+  position: absolute;
+  inset: 0;
+  z-index: 108;
+  transform: scale(var(--mechanism-scale));
+  transform-origin: center 22%;
+  background: url("arcade-art/crane-grabber.webp") 0% 50% / 700% 100% no-repeat;
+  filter: drop-shadow(1px 3px 2px #06132ac7);
+  transition: background-position .15s steps(6, end);
+}
+.dropping .crane-cable { height: calc(100% - 46px); }
+.dropping .crane-claw { top: calc(100% - 42px); }
+.grip .claw-model { background-position: 100% 50%; }
+.crane-lift .carried { z-index: 107; }
+.to-chute .crane-lift, .to-chute .crane-gantry {
+  transition: width .4s ease-in-out, left .4s ease-in-out, top .4s ease-in-out;
+}
 .crane-message { min-height: 2lh; display: grid; align-items: center; }
 .prize-display, .character-display { position: relative; min-height: 184px; display: grid; place-items: center; background: radial-gradient(ellipse, color-mix(in srgb, var(--character-color), transparent 56%), transparent 66%); }
 .character-display > img { width: 145px; filter: drop-shadow(0 8px 13px var(--character-color)); }
@@ -614,84 +755,132 @@ dialog::backdrop { background: #030617dc; }
 }
 .ownership-badge.owned { color: #defcff; background: #174964; border: 1px solid #478ca8; }
 .crane-controls {
+  isolation: isolate;
+  position: relative;
   display: grid;
-  grid-template-columns: 116px minmax(0,1fr);
-  align-items: center;
-  gap: 11px;
-  width: min(100%,460px);
-  margin: 13px auto 0;
-  padding: 5px;
-  border: 1px solid #557a9c;
-  border-radius: 13px;
-  background: linear-gradient(148deg, #2a4065, #111c38 62%, #182b51);
-  box-shadow: inset 0 2px 0 #aff5ff3d, 0 4px 0 #07152a;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  place-items: center;
+  gap: 8px;
+  width: min(100%, 460px);
+  margin: 14px auto 0;
+  padding: 4px 7px 11px;
+  border: 1px solid #79d4ef;
+  border-radius: 11px 11px 20px 20px;
+  background:
+    linear-gradient(150deg, #c4faff32, transparent 31% 78%, #f171ce27),
+    radial-gradient(ellipse at 79% 52%, #33648b, transparent 50%),
+    linear-gradient(#2e577a, #142540 11%, #243a59 76%, #07152b 77%, #213958 94%, #070d25);
+  box-shadow: inset 0 1px 0 #e0fcffad, 0 4px 0 #070d23, 0 5px 0 #4296b8, 0 0 14px #29d7ff55;
+}
+.crane-controls::before {
+  position: absolute;
+  inset: auto 8% 5px;
+  content: "";
+  height: 2px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #fc9eed, #6ff6ff 22% 76%, #fca7fa);
+  box-shadow: 0 0 7px #54e7ff;
+}
+.crane-stick, .crane-drop {
+  position: relative;
+  width: min(100%, 126px);
+  height: 103px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  user-select: none;
 }
 .crane-stick {
   --stick-x: 0px;
   --stick-y: 0px;
-  width: 116px;
-  height: 102px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  position: relative;
   touch-action: none;
-  user-select: none;
   cursor: grab;
 }
-.crane-stick:active:not(:disabled) { transform: none; cursor: grabbing; }
-.crane-stick:disabled { opacity: .6; }
+.crane-stick:active:not(:disabled), .crane-drop:active:not(:disabled) { transform: none; }
+.crane-stick:active:not(:disabled) { cursor: grabbing; }
 .stick-base {
   position: absolute;
-  inset: 30px 9px 3px;
+  inset: 46px 7% 4px;
+  border: 1px solid #95c0dc;
   border-radius: 50%;
-  border: 1px solid #8ebdda;
-  background: radial-gradient(ellipse at 50% 63%, #020711 22%, #365a82 25% 48%, #182747 51% 59%, #549db8 67%, #132342 86%);
-  box-shadow: 0 3px 0 #0b152c, 0 5px 6px #030a1a;
+  background:
+    radial-gradient(ellipse at 50% 52%, #050915 0 21%, #223858 22% 27%, #111e35 28% 34%, transparent 35%),
+    conic-gradient(from 28deg, #647c92, #17273f 19%, #426886 31%, #b1cdd8 39%, #263c5a 55%, #112339 68%, #76a2bc 81%, #365670);
+  box-shadow: inset 0 2px 2px #d4f6ff84, 0 3px 0 #071426, 0 6px 7px #030a1a;
 }
 .stick-base i {
   position: absolute;
   width: 8px;
   height: 8px;
-  background: #85dcfc;
-  clip-path: polygon(50% 0,100% 100%,0 100%);
+  background: #a9eaff;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 .stick-base i:nth-child(1) { top: 4px; left: calc(50% - 4px); }
-.stick-base i:nth-child(2) { top: calc(50% - 4px); right: 7px; transform: rotate(90deg); }
-.stick-base i:nth-child(3) { bottom: 4px; left: calc(50% - 4px); transform: rotate(180deg); }
-.stick-base i:nth-child(4) { top: calc(50% - 4px); left: 7px; transform: rotate(-90deg); }
+.stick-base i:nth-child(2) { top: calc(50% - 4px); right: 9px; transform: rotate(90deg); }
+.stick-base i:nth-child(3) { bottom: 5px; left: calc(50% - 4px); transform: rotate(180deg); }
+.stick-base i:nth-child(4) { top: calc(50% - 4px); left: 9px; transform: rotate(-90deg); }
 .stick-shaft {
   position: absolute;
   left: calc(50% - 6px);
-  top: 30px;
-  height: 34px;
+  bottom: 29px;
+  height: calc(45px - var(--stick-y));
   width: 12px;
-  border-radius: 8px;
-  background: linear-gradient(90deg, #233956, #d6f2ff 35%, #718da5 62%, #19293b);
-  box-shadow: 2px 2px 5px #071c35;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #112737, #5b819c 22%, #f4feff 37%, #7a9fb6 54%, #1a2b40 83%, #0c182b);
+  box-shadow: 3px 0 4px #091426;
   transform-origin: center bottom;
-  transform: skewX(var(--stick-tilt, 0deg)) translateY(calc(var(--stick-y) * .22));
+  transform: skewX(var(--stick-tilt, 0deg));
 }
 .stick-knob {
   position: absolute;
-  left: calc(50% - 20px);
-  top: 7px;
-  width: 41px;
-  height: 41px;
+  left: calc(50% - 22px);
+  top: 13px;
+  width: 44px;
+  aspect-ratio: 1;
   border-radius: 50%;
-  border: 1px solid #ffd2c9;
-  background: radial-gradient(circle at 30% 22%, #fff3dd 0 5%, #ffaf98 11%, #ff6c64 26%, #ed324d 45%, #851339 75%, #3c153c);
-  box-shadow: 2px 7px 8px #070d23, inset 0 -2px 1px #68052b;
+  border: 1px solid #ffa7ae;
+  background:
+    radial-gradient(ellipse at 73% 82%, #eb64a97a, transparent 35%),
+    radial-gradient(circle at 32% 23%, #fff6e8 0 4%, #ffc9bb 10%, #ff776b 22%, #d32444 45%, #710e30 70%, #220b25);
+  box-shadow: inset 0 -2px 2px #670e32, 3px 7px 8px #070d23b8;
   transform: translate(var(--stick-x), var(--stick-y));
 }
-.crane-actions { min-width: 0; }
-.crane-actions .go { font-size: clamp(.89rem,4vw,1.22rem); }
-.crane-actions .secondary { font-size: .75rem; min-height: 38px; margin-top: 6px; }
-.crane-stick-help { margin: 7px 0 0; font-size: .78rem; text-align: center; }
-@media (max-width: 350px) {
-  .crane-controls { gap: 6px; grid-template-columns: 103px minmax(0,1fr); }
-  .crane-stick { width: 103px; }
+.drop-socket, .drop-cap {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 50%;
 }
+.drop-socket {
+  bottom: 11px;
+  width: min(91%, 110px);
+  aspect-ratio: 1.52;
+  border: 1px solid #a8cde2;
+  background:
+    radial-gradient(ellipse at 50% 45%, #05091c 60%, transparent 61%),
+    conic-gradient(from 16deg, #718ba0, #132f50 15%, #6394ab 30%, #cef4f8 41%, #243f5d 53%, #182841 71%, #b0d7e2 87%, #718ba0);
+  box-shadow: inset 0 1px 2px #f1ffff, 0 3px 0 #07142a, 0 6px 9px #020917;
+}
+.drop-cap {
+  inset-block-start: 4%;
+  width: 79%;
+  height: 78%;
+  border: 1px solid #ffeb93;
+  background:
+    linear-gradient(159deg, #ffffdcaf 4%, #ffffdd20 23%, transparent 35% 71%, #fff57e60 92%),
+    radial-gradient(ellipse at 40% 24%, #ffeb9c, #ffc034 47%, #de7516 91%);
+  box-shadow: inset 0 1px 2px #ffffd5, inset 0 -4px 8px #b45d2488, 0 2px 0 #f8c14e, 0 7px 0 #b85906, 0 10px 8px #0b0c1c, 0 0 17px #ffb629b2;
+  transition: transform .12s, box-shadow .12s, filter .12s;
+}
+.crane-drop:active .drop-cap, .crane-drop:disabled .drop-cap {
+  transform: translate(-50%, 5px);
+  filter: brightness(.82);
+  box-shadow: inset 0 1px 2px #ffffd5, inset 0 -4px 8px #b45d2488, 0 2px 0 #ae640e, 0 3px 4px #0b0c1c;
+}
+.crane-stick:disabled { opacity: .75; }
+.crane-stick-help { margin: 9px 0 0; font-size: .78rem; text-align: center; }
+.crane-panel .buddy-help { width: auto; margin: 0 auto 3px; }
+.crane-panel .crane-message { min-height: 1lh; }
 
 .set-prize { width: calc(var(--toy-size) * .85); filter: drop-shadow(0 5px 3px #041029a6); }
 .starter-cabinet .set-prize { width: var(--toy-size); }
@@ -708,8 +897,6 @@ dialog::backdrop { background: #030617dc; }
 .starter-choices .ownership-badge { display: table; margin: 4px auto 1px; padding: 2px 3px; font-size: .62rem; }
 .collection-copies { color: var(--yellow); font-size: .7rem; margin-top: 2px; }
 .collection-card { grid-template-rows: auto auto minmax(2.4em, auto) auto auto; }
-.starter-cabinet .starter-rail { z-index: 75; }
-.starter-cabinet .starter-arm { z-index: 85; }
 .starter-arrival { animation: prize-arrives .58s cubic-bezier(.36,.01,.5,1) both; }
 @keyframes prize-arrives {
   from { opacity: 0; translate: -15px -105px; rotate: -20deg; }
@@ -999,16 +1186,6 @@ body {
   height: 19%;
   background: radial-gradient(ellipse, #3acfff58, #1384c628 48%, transparent 73%);
   z-index: -1;
-}
-.crane-cabinet {
-  outline: 2px solid #8ccfe7;
-  box-shadow: 0 0 0 4px #243b60, 0 0 15px 4px #35caed55, 0 7px 0 3px #050d25;
-}
-.crane-controls {
-  background:
-    linear-gradient(120deg, #bbf3ff33, transparent 37% 77%, #e15ab03b),
-    linear-gradient(#48759a 0%, #273f61 10%, #182844 22%, #162440 77%, #26426c);
-  box-shadow: var(--rim-light);
 }
 .collection-heading > span {
   flex: none;
