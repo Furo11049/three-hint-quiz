@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0a1029">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%92%A1%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="arcade.css?v=4">
+<link rel="stylesheet" href="arcade.css?v=5">
 </head>
 <body>
 <main>
@@ -37,15 +37,16 @@
 </dialog>
 <script src="characters.js"></script>
 <script src="arcade-audio.js"></script>
-<script src="arcade.js?v=3"></script>
-<script src="quiz-questions.js"></script>
+<script src="arcade.js?v=4"></script>
+<script src="quiz-questions.js?v=2"></script>
+<script src="quiz-wording.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const GN=["🐘 どうぶつ","🍙 たべもの","🌍 しぜん","🏠 くらし・ちしき","🚃 のりもの・きょうりゅう","🏀 スポーツ・あそび"];
 const LN={1:"1・2ねん",3:"3・4ねん",5:"5・6ねん"};
 const RECORDS_KEY="3hq-ordered-scores";
 let TOT=10,LV=3,GS=GN.map((_,index)=>index),HD=0,B={};
-let qs,qi,score,shown,picked,done,ch,guests,roundComplete,snd=true,ac,streak=0,ms=new Set(),seen=[];
+let qs,qi,score,shown,choicesShown,picked,done,ch,guests,roundComplete,snd=true,ac,streak=0,ms=new Set(),seen=[];
 try{seen=JSON.parse(localStorage.getItem("3hqseen")||"[]")}catch(e){}
 const MX=n=>n*3+Math.max(0,n-2),sid=x=>LV+"|"+x.genre+"|"+x.label;
 try{B=JSON.parse(localStorage.getItem(RECORDS_KEY)||"{}")}catch(e){}
@@ -62,9 +63,22 @@ function pickVoice(){try{const voices=speechSynthesis.getVoices().filter(v=>/^ja
 if(window.speechSynthesis){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
 function stopSpeech(){clearTimeout(speechTimer);arcadeAudio.stopVoice();if(hasNarration)speechSynthesis.cancel()}
 function say(t){if(!vo||!hasNarration)return;try{stopSpeech();speechTimer=setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";if(jv)u.voice=jv;u.rate=.94;u.pitch=1.16;u.volume=.86;speechSynthesis.resume();speechSynthesis.speak(u)},80)}catch(e){}}
-function hint(i){return "ヒント"+(i+1)+"。"+qs[qi].clues[i]}
-function replay(){say(qs[qi].clues.slice(0,shown).map((_,i)=>hint(i)).join("。"))}
-$("vo").onclick=()=>{vo=!vo;$("vo").textContent=vo?"🗣 ボイス あり":"🔇 ボイス なし";const replayButton=document.querySelector(".rd");if(replayButton)replayButton.disabled=!vo||!hasNarration;if(vo)arcadeAudio.voiceLine("hello","いっしょに あそぼう！");else stopSpeech()};
+function clueText(question,index){
+  return index===2&&!HD?question.normalClue:question.clues[index];
+}
+function readHint(index){
+  if(document.body.dataset.screen!=="quiz"||index<0||index>=shown)return;
+  say("ヒント"+(index+1)+"。"+clueText(qs[qi],index));
+}
+$("vo").onclick=()=>{
+  vo=!vo;
+  $("vo").textContent=vo?"🗣 ボイス あり":"🔇 ボイス なし";
+  document.querySelectorAll(".hint-read").forEach(card=>{card.disabled=!vo||!hasNarration});
+  const instruction=$("hint-read-instruction");
+  if(instruction)instruction.hidden=!vo||!hasNarration;
+  if(vo)arcadeAudio.voiceLine("hello","いっしょに あそぼう！");
+  else stopSpeech();
+};
 $("vo").textContent="🗣 ボイス あり";
 const pool=()=>quizQuestions.filter(question=>question.level<=LV&&GS.includes(question.genre));
 const nq=genre=>quizQuestions.filter(question=>question.level<=LV&&question.genre===genre).length;
@@ -91,26 +105,56 @@ qi=0;score=0;streak=0;ms=new Set();roundComplete=false;guests=arcade.roundGuests
 function nextQ(){
   const question=qs[qi];
   shown=1;
+  choicesShown=false;
   picked=-1;
   done=false;
   const close=shuf(question.matching).slice(0,HD?2:1);
   const others=shuf(question.other).slice(0,3-close.length);
   ch=shuf([question.label,...close,...others]);
   draw("");
-  say("もんだい"+(qi+1)+"。"+hint(0));
+  say("もんだい"+(qi+1)+"。ヒント1。"+clueText(question,0));
 }
+function hintCard(question,index,extraClass=""){
+  const text=spellQuizClue(clueText(question,index),LV);
+  return `<button class="h hint-read ${extraClass}" onclick="readHint(${index})" ${vo&&hasNarration?"":"disabled"}>
+    <i>ヒント${index+1}</i><span>${text}</span>
+    <i class="hint-sound"><span aria-hidden="true">♪</span><span class="sr-only">よむ</span></i>
+  </button>`;
+}
+
+function answerDiagram(question){
+  const topic=learningDiagrams[question.label];
+  if(topic){
+    const [caption,steps]=topic;
+    return `<figure class="answer-diagram">
+      <figcaption>${spellQuizClue(caption,LV)}</figcaption>
+      <ol class="diagram-steps">${steps.map(([icon,text])=>`<li><span class="diagram-icon" aria-hidden="true">${icon}</span>${spellQuizClue(text,LV)}</li>`).join("")}</ol>
+    </figure>`;
+  }
+  const candidates=ch.filter(label=>label===question.label||question.matching.includes(label));
+  return `<figure class="answer-diagram">
+    <figcaption>ヒントで しぼる</figcaption>
+    <div class="diagram-compare">
+      <div><b>ヒント2に あう</b><ul>${candidates.map(label=>`<li>${displayName(label)}</li>`).join("")}</ul></div>
+      <span class="diagram-arrow" aria-hidden="true">→</span>
+      <div><b>ヒント3で きまる</b><strong>${displayName(question.label)}</strong></div>
+    </div>
+  </figure>`;
+}
+
 function draw(message){
   const question=qs[qi];
   let markup=`<div class="bar"><button class="hm" onclick="arcade.navigate('home')">🏠 ホーム</button><span>もんだい ${qi+1} / ${TOT}</span><span>${streak>=2?"🔥"+streak+" ":""}⭐ ${score}てん</span></div>`;
-  markup+=arcade.speaker(guests[qi],question.clues[0]);
+  markup+=arcade.speaker(guests[qi],hintCard(question,0,"speaking"));
   for(let i=1;i<3;i++){
     markup+=i<shown
-      ? `<div class="h"><i>ヒント${i+1}</i><span>${question.clues[i]}</span></div>`
+      ? hintCard(question,i)
       : `<div class="h lock"><i>ヒント${i+1}</i><span aria-label="まだ ひらいていない">◆</span></div>`;
   }
-  if(shown<3){
-    markup+=`<p class="pt" aria-live="polite">ヒント <b>${shown} / 3</b> · 3つ ひらくと 4たくが でるよ</p>
-      <button class="more" onclick="more()">ヒント${shown+1}を ひらく <span aria-hidden="true">▶</span></button>`;
+  if(!choicesShown){
+    const action=shown<3?"ヒント"+(shown+1)+"を ひらく":"4たくを みる";
+    markup+=`<p class="pt" aria-live="polite">ヒント <b>${shown} / 3</b><span id="hint-read-instruction" ${vo&&hasNarration?"":"hidden"}> · カードを おすと よめるよ</span></p>
+      <button class="more" onclick="more()">${action} <span aria-hidden="true">▶</span></button>`;
   }else{
     markup+='<div class="ch">';
     ch.forEach((label,index)=>{
@@ -119,21 +163,26 @@ function draw(message){
     });
     markup+="</div>";
   }
-  if(!done)markup+=`<button class="rd" onclick="replay()" ${vo&&hasNarration?"":"disabled"}>🔈 もういちど よむ</button>`;
   markup+=`<div id="res" aria-live="polite">${message}</div>`;
-  if(done)markup+=`<div class="answer-note"><strong>💡 まめちしき</strong><p>${question.fact}</p></div>
+  if(done)markup+=`<div class="answer-note"><strong>💡 ${displayName(question.label)}の まめちしき</strong><p>${spellQuizClue(question.fact,LV)}</p>${answerDiagram(question)}</div>
     <button class="go" onclick="nxt()">${qi===TOT-1?"けっかを みる":"つぎの もんだい"}</button>`;
   $("app").innerHTML='<section class="arcade-panel quiz-cabinet">'+markup+'<div id="reaction"></div></section>';
 }
 function more(){
-  if(document.body.dataset.screen!=="quiz"||done||shown>=3)return;
+  if(document.body.dataset.screen!=="quiz"||done||choicesShown)return;
+  if(shown===3){
+    choicesShown=true;
+    draw("");
+    document.querySelector(".ch button").focus();
+    return;
+  }
   shown++;
   draw("");
-  document.querySelector(shown<3?".more":".ch button").focus();
-  say(hint(shown-1));
+  document.querySelector(".more").focus();
+  readHint(shown-1);
 }
 function pick(index){
-  if(document.body.dataset.screen!=="quiz"||done||shown!==3||!ch[index])return;
+  if(document.body.dataset.screen!=="quiz"||done||!choicesShown||!ch[index])return;
   const question=qs[qi];
   done=true;
   picked=index;
@@ -170,7 +219,7 @@ function share(){const t=`スリーヒントクイズ（${LN[LV]}）で ${score}
 function E(t,c,x){const e=document.createElement(t);e.className=c;e.textContent=x;return e}
 function end(){if(roundComplete||qi!==TOT)return;roundComplete=true;arcade.setPage("result");arcade.finishQuiz(LV,HD,score);const k=bk(),nb=score>(B[k]||0);if(nb){B[k]=score;try{localStorage.setItem(RECORDS_KEY,JSON.stringify(B))}catch(e){}}
 const m=MX(TOT),r=score>=m*.85?"クイズ王！":score>=m*.65?"クイズめいじん！":score>=m*.4?"なかなか すごい！":"つぎは もっと とれるよ！";
-const mv=[...ms].map(q=>`<p><b>${displayName(q.label)}</b>　${q.clues[2]}</p>`).join("");
+const mv=[...ms].map(q=>`<p><b>${displayName(q.label)}</b>　${spellQuizClue(clueText(q,2),LV)}</p>`).join("");
 $("app").innerHTML=`<div class="big arcade-panel"><h2>けっか</h2><p class="n">${score}<span style="font-size:22px"> / ${m}</span></p><p><b>${r}</b></p>${nb?"<p>🎊 ベストスコア こうしん！</p>":`<p>ベストスコア：${B[k]||0}</p>`}
 <div class="ticket-reward">▰ チケット +1</div><button class="go" onclick="arcade.navigate('play')">あそびばへ <span aria-hidden="true">›</span></button>
 ${mv?`<div class="rv"><b>まちがえた もんだい（${ms.size}）</b>${mv}</div>`:`<p>ぜんぶ ミスなし！ すごい！</p>`}

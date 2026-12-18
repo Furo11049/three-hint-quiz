@@ -123,10 +123,10 @@ const arcade = (() => {
     return guests;
   }
 
-  function speaker(character, hint) {
+  function speaker(character, hintMarkup) {
     return `<div class="speaker" style="--character-color:${character.color}">
       <div class="speaker-portrait">${art(character)}<span>${character.name}</span></div>
-      <div class="h speaking"><i>ヒント 1</i><span>${hint}</span></div>
+      ${hintMarkup}
     </div>`;
   }
 
