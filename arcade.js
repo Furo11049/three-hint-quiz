@@ -325,10 +325,7 @@ const arcade = (() => {
   }
 
   function craneMechanism() {
-    return `<div class="crane-rails"></div>
-      <div class="crane-gantry" id="crane-gantry"><i></i><i></i></div>
-      <div class="crane-lift" id="crane-lift">
-        <div class="crane-head"><i></i></div>
+    return `<div class="crane-lift" id="crane-lift" aria-hidden="true">
         <span class="crane-cable"></span>
         <div class="crane-claw"><span class="claw-model"></span></div>
       </div>`;
@@ -361,7 +358,6 @@ const arcade = (() => {
     </section>`;
     positionStarterToys(starter.queue);
     point(byId("crane-lift"), 50, 20);
-    point(byId("crane-gantry"), 50, 20);
     if (animateArrival) {
       const latest = document.querySelector(".set-prize:last-child");
       latest.classList.add("starter-arrival");
@@ -436,13 +432,15 @@ const arcade = (() => {
   }
 
   function point(element, x, z) {
-    const scale = .73 + z * .0027;
-    element.style.setProperty("--x", (50 + (x - 50) * (.55 + z * .0024)) + "%");
-    element.style.setProperty("--y", (58 + z * .34) + "%");
-    element.style.setProperty("--depth", (11 + z * .17) + "%");
-    element.style.setProperty("--scale", scale);
-    element.style.setProperty("--span", (55 + z * .24) + "%");
-    element.style.setProperty("--mechanism-scale", .82 + z * .0023);
+    // Screen-space projection onto the rendered playfield. The back edge is
+    // narrower and elevated, with a slight turn toward the right-hand wall.
+    const depth = z / 100;
+    const floorY = 49 + 43 * depth + (x - 50) * .026;
+    element.style.setProperty("--x", (49 + (x - 50) * (.53 + .36 * depth)) + "%");
+    element.style.setProperty("--y", floorY + "%");
+    element.style.setProperty("--claw-rest", (10 + 15 * depth) / floorY * 100 + "%");
+    element.style.setProperty("--scale", .68 + .32 * depth);
+    element.style.setProperty("--mechanism-scale", .78 + .24 * depth);
   }
 
   function pointToy(toy, x, z) {
@@ -456,7 +454,6 @@ const arcade = (() => {
     const {x, z} = craneAim;
     point(byId("aim-marker"), x, z);
     point(byId("crane-lift"), x, z);
-    point(byId("crane-gantry"), 50, z);
   }
 
   function moveCrane(dx, dz) {
@@ -497,7 +494,7 @@ const arcade = (() => {
       const tipY = stickMove.z * 18;
       stick.style.setProperty("--stick-x", `${tipX}px`);
       stick.style.setProperty("--stick-y", `${tipY}px`);
-      stick.style.setProperty("--stick-tilt", `${-Math.atan2(tipX, 45 - tipY)}rad`);
+      stick.style.setProperty("--stick-tilt", `${-Math.atan2(tipX, 43 - tipY)}rad`);
     }
     stick.addEventListener("pointerdown", event => {
       if (busy || pointer !== null || event.button !== 0) return;
@@ -602,7 +599,6 @@ const arcade = (() => {
     const cabinet = byId("cabinet");
     const glass = cabinet.querySelector(".crane-glass");
     const lift = byId("crane-lift");
-    const gantry = byId("crane-gantry");
     const claw = lift.querySelector(".crane-claw");
     const chute = cabinet.querySelector(".crane-chute");
     const feedback = byId("crane-message");
@@ -610,7 +606,7 @@ const arcade = (() => {
     const start = craneAim;
     const outcome = craneOutcome(Math.hypot(start.x - target.x, start.z - target.z), target.misses);
     const caught = outcome === "catch";
-    const finish = {x: 10, z: 90};
+    const finish = {x: 13, z: 82};
     const step = reduced.matches ? 90 : 430;
     const controls = [byId("crane-stick"), button, ...document.querySelectorAll("[data-tab], .buddy-help")];
     let destination = {x: target.x, z: target.z};
@@ -641,7 +637,6 @@ const arcade = (() => {
         cabinet.dataset.phase = "travel";
         feedback.textContent = "取り出し口へ はこんでるよ…";
         point(lift, x, z);
-        point(gantry, 50, z);
         arcadeAudio.play("travel");
         await wait(step);
         destination = {x: Math.max(14, x), z: Math.min(82, z)};
@@ -650,11 +645,13 @@ const arcade = (() => {
       cabinet.classList.remove("grip");
       cabinet.dataset.phase = outcome;
       if (caught) {
-        const dropDistance = Math.max(36, chute.getBoundingClientRect().bottom - toy.getBoundingClientRect().bottom);
+        const item = toy.getBoundingClientRect();
+        const dropDistance = Math.max(36, chute.getBoundingClientRect().bottom - item.bottom + item.height * .22);
         await toy.animate([
-          {translate: "0 0", opacity: 1},
-          {translate: `0 ${dropDistance}px`, opacity: 0}
-        ], {duration: reduced.matches ? 70 : 270, easing: "ease-in", fill: "forwards"}).finished;
+          {translate: "0 0", scale: 1, opacity: 1},
+          {translate: `0 ${dropDistance * .63}px`, scale: .96, opacity: 1, offset: .64},
+          {translate: `0 ${dropDistance}px`, scale: .81, opacity: 0}
+        ], {duration: reduced.matches ? 70 : 290, easing: "ease-in", fill: "forwards"}).finished;
         arcadeAudio.play("land");
       } else if (outcome !== "miss") {
         await dropToy(toy, glass, destination, reduced.matches ? 70 : 340);
