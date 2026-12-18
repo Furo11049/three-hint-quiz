@@ -117,6 +117,13 @@ const arcade = (() => {
     return `<img class="mascot-art ${className}" src="characters/${character.id}.webp" alt="" width="192" height="192" draggable="false">`;
   }
 
+  function displayFigure(character, lit = true) {
+    const lighting = lit ? ` style="--figure-image:url('characters/${character.id}.webp')"` : "";
+    return `<span class="figure-stage">
+      <span class="figure-pose${lit ? " figure-lit" : ""}"${lighting}>${art(character)}</span>
+    </span>`;
+  }
+
   function stars(character) {
     return `<span class="rarity" style="--rank-color:${rankColors[character.rank - 1]}" aria-label="ほし ${character.rank}">${"★".repeat(character.rank)}${"☆".repeat(5 - character.rank)}</span>`;
   }
@@ -127,9 +134,9 @@ const arcade = (() => {
     const free = starterTickets(state);
     return `<section class="home-hero">
       <div class="hero-copy">
-        <h2>クイズに挑戦！</h2>
+        <h2>クイズで あそぼう！</h2>
         ${total ? `<div class="hero-ticket-bubble">
-          <p>クイズで チケットが もらえるよ！</p>
+          <p>チケットを あつめよう♪</p>
           <dl class="ticket-guide">
             <div><dt>さいごまで</dt><dd>1枚</dd></div>
             <div><dt>${ticketBonusGoal(total)}問 せいかい</dt><dd>2枚</dd></div>
@@ -137,8 +144,9 @@ const arcade = (() => {
           </dl>
         </div>` : ""}
       </div>
-      <div class="hero-mascot" style="--character-color:${feature.color}">${art(feature)}
-        ${companion ? `<span>あいぼう：${companion.name}</span>` : ""}
+      <div class="hero-mascot" style="--character-color:${feature.color}">
+        ${displayFigure(feature)}
+        <div class="hero-name">${companion ? '<span>あいぼう</span>' : ""}<strong>${feature.name}</strong></div>
       </div>
     </section>
     ${free || !companion ? `<button class="secondary home-prize" onclick="arcade.navigate('play')">${free ? "無料ガチャを ひく（のこり " + free + "回）" : state.pending || !state.tickets ? "あそびばへ" : "ガチャで あいぼうを みつける"} <span aria-hidden="true">›</span></button>` : ""}`;
@@ -715,11 +723,11 @@ const arcade = (() => {
       <div class="collection-grid">${characters.map((character, index) => {
         const owned = state.owned.includes(character.id);
         if (!owned) return `<div class="collection-card locked" aria-label="${index + 1} みはっけん">
-          <span class="card-index">${String(index + 1).padStart(2, "0")}</span><span class="collection-window">${art(character)}</span><strong>？？？</strong>${stars(character)}
+          <span class="card-index">${String(index + 1).padStart(2, "0")}</span>${displayFigure(character, false)}<strong>？？？</strong>${stars(character)}
         </div>`;
         return `<button class="collection-card" style="--display-light:${rankColors[character.rank - 1]}" onclick="arcade.openCharacter('${character.id}')">
           <span class="card-index">${state.companion === character.id ? "あいぼう" : String(index + 1).padStart(2, "0")}</span>
-          <span class="collection-window">${art(character)}</span><strong>${character.name}</strong>${stars(character)}
+          ${displayFigure(character)}<strong>${character.name}</strong>${stars(character)}
           <span class="collection-copies">${state.copies[character.id]}体</span>
         </button>`;
       }).join("")}</div>
@@ -742,7 +750,7 @@ const arcade = (() => {
     setPage("character");
     byId("app").innerHTML = `<section class="arcade-panel character-panel">
       <button class="secondary back-link" onclick="arcade.navigate('collection')">‹ ずかんへ</button>
-      <div class="character-display rank-${character.rank}" style="--character-color:${character.color};--display-light:${rankColors[character.rank - 1]}">${art(character)}</div>
+      <div class="character-display rank-${character.rank}" style="--character-color:${character.color};--display-light:${rankColors[character.rank - 1]}">${displayFigure(character)}</div>
       ${stars(character)}<h2>${character.name}</h2><p>ゲット ${state.copies[id]}体 · アクション ${character.rank}しゅるい</p>
       <button class="go" onclick="arcade.showActions('${id}')">えんしゅつを みる</button>
       <button class="secondary" ${equipped ? "disabled" : ""} onclick="arcade.equip('${id}')">${equipped ? "いまの あいぼう" : "あいぼうに する"}</button>

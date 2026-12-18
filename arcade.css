@@ -33,6 +33,7 @@ button {
   font-weight: 800;
   cursor: pointer;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 button:active:not(:disabled) { transform: translateY(2px); }
 button:focus-visible, input:focus-visible, summary:focus-visible {
@@ -122,8 +123,6 @@ h2, h3, p { margin: 0; }
 .hero-copy p { font-size: clamp(.76rem, 3vw, .92rem); color: var(--muted); margin-top: 8px; }
 .hero-mascot { text-align: center; display: grid; place-items: center; }
 .mascot-art { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
-.hero-mascot img { width: min(100%, 152px); filter: drop-shadow(0 0 12px var(--character-color)); }
-.hero-mascot span { color: var(--cyan); font-size: .78rem; font-weight: 800; }
 .go, .more, .secondary { width: 100%; }
 .go, .more {
   position: relative;
@@ -288,8 +287,9 @@ h2, h3, p { margin: 0; }
   width: var(--toy-size);
   transform-origin: center bottom;
   transform: translate(-50%, -93%) scale(var(--scale)) rotate(var(--toy-tilt, 0deg));
-  filter: drop-shadow(0 0 9px var(--character-color)) drop-shadow(0 9px 4px #020721aa);
+  filter: drop-shadow(2px 6px 3px #020721bf) drop-shadow(0 0 3px var(--character-color));
 }
+.prize-toy .mascot-art { filter: contrast(1.08) saturate(1.04); }
 .prize-toy.carried { transform: rotate(var(--toy-tilt, 0deg)); }
 .aim-marker { transform: translate(-50%, -50%) scale(var(--scale)); z-index: 3; width: 43px; height: 19px; border: 2px solid #fff68f; border-radius: 50%; box-shadow: 0 0 9px #ffeb67, inset 0 0 7px #ffeb67; }
 .aim-marker::after { content: "+"; position: absolute; inset: 0; color: #fff9cf; line-height: 14px; font-weight: 900; }
@@ -795,8 +795,10 @@ dialog::backdrop { background: #030617dc; }
   --cabinet-metal: linear-gradient(110deg, #273e6b, #b1d2ed 12%, #4d719d 25%, #122448 40%, #355784 61%, #152342 77%, #945c9c 94%, #3c416a);
   --cabinet-surface: linear-gradient(163deg, #233d66, #111d38 26%, #0b142c 69%, #19264a);
   --smoked-glass: linear-gradient(180deg, #111e38, #0b142b 66%, #152b48);
-  --control-blue: linear-gradient(180deg, #46688e 0%, #294668 9%, #203556 48%, #162745 49%, #12213c 84%, #234468);
-  --control-gold: linear-gradient(180deg, #fff9be, #ffeb6d 11%, #ffdc38 48%, #ffd02d 49%, #eab52b 86%, #ffda50);
+  --control-reflection: linear-gradient(169deg, #eafdff70 0%, #c4efff36 18%, transparent 43% 84%, #c8fdff3d 100%);
+  --control-blue: var(--control-reflection), linear-gradient(#305b78, #1e3c5e 37%, #142740 58%, #10213c 81%, #286081);
+  --control-cyan: var(--control-reflection), linear-gradient(#3983a2, #225773 32%, #153e59 54%, #19425a 82%, #357892);
+  --control-gold: var(--control-reflection), linear-gradient(#fff5a5, #ffe154 29%, #ffd439 51%, #e9af25 84%, #ffd96c);
   --rim-light: inset 0 1px 0 #e5fcff72, inset 0 -2px 0 #081b37, 0 3px 0 #050a19, 0 6px 12px #0206119c;
 }
 body {
@@ -844,34 +846,41 @@ body {
   box-shadow: inset 0 0 0 1px #bfe7ff27, inset 0 -4px 0 #02091e88, 0 5px 0 #030819, 0 9px 22px #02061180;
 }
 .home-hero {
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 8px;
   background:
-    radial-gradient(ellipse at 78% 52%, #286d9d, transparent 59%) padding-box,
-    linear-gradient(156deg, #24436d, #0d1730 65%, #142a49) padding-box,
+    radial-gradient(ellipse at 78% 65%, #20699484, transparent 48%) padding-box,
+    linear-gradient(156deg, #203961, #0d1730 65%, #142a49) padding-box,
     var(--cabinet-metal) border-box;
 }
 .home-hero::before {
   opacity: .68;
-  background: linear-gradient(120deg, transparent 54%, #d5f9ff53 61%, #53e3ff0f 61.5% 74%, transparent 78%);
+  background: radial-gradient(ellipse at 76% 30%, #6bb7e552, transparent 50%);
 }
-.hero-mascot {
-  min-width: 0;
-  isolation: isolate;
-  position: relative;
+.hero-copy h2 { font-size: clamp(17px, 4.7vw, 26px); text-wrap: balance; }
+.hero-mascot { min-width: 0; }
+.hero-name {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 1px 1px 4px;
 }
-.hero-mascot::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 9% 0 3%;
-  border: 1px solid #67e5f19c;
-  border-radius: 48% 48% 22% 22%;
-  background:
-    linear-gradient(136deg, #d0f8ff5c, transparent 27% 79%, #f380e733),
-    radial-gradient(ellipse at 50% 89%, #48efffa6, transparent 38%),
-    #0c33596b;
-  box-shadow: inset 0 0 13px #25bdff77, 0 5px 0 #040d2a, 0 7px 17px #29d9ff55;
+.hero-name span {
+  padding: 0 8px 1px;
+  background: #351f43;
+  color: #ffd3f3;
+  border-radius: 1em;
+  font-size: .64rem;
+  font-weight: 850;
+  letter-spacing: .08em;
 }
-.hero-mascot span { padding-inline: 4px; text-wrap: balance; }
+.hero-name strong {
+  color: #f5faff;
+  font-size: clamp(.69rem, 3.2vw, .94rem);
+  line-height: 1.3;
+  white-space: nowrap;
+  text-shadow: 0 2px 2px #020717;
+}
 .hero-ticket-bubble {
   background: var(--smoked-glass);
   box-shadow: inset 0 1px 0 #b5e6ff40, 0 3px 0 #0a112e;
@@ -884,11 +893,11 @@ body {
 }
 .secondary, .chips button, .hm, .settings-body button, .starter-choices button {
   background: var(--control-blue);
-  box-shadow: inset 0 1px 0 #d5f5ff54, inset 0 -2px 0 #0a1638, 0 2px 0 #050c1f;
+  box-shadow: inset 0 1px 0 #f0feff8c, inset 0 -2px 2px #071831, inset 1px 0 1px #c1eeff36, 0 2px 0 #050c1f;
 }
 .chips .on, .starter-choices button[aria-pressed="true"] {
   color: #e6fcff;
-  background: linear-gradient(180deg, #3a839f 0%, #235e7a 12%, #153c59 53%, #184e68);
+  background: var(--control-cyan);
   border-color: #79e8fa;
   box-shadow: inset 0 1px 0 #dcfaff, 0 2px 0 #0c233e, 0 0 9px #47d5fa42;
 }
@@ -947,7 +956,7 @@ body {
 .hint-lamps .lit { background: #c9fbff; box-shadow: 0 0 6px 1px #38dfff; }
 .quiz-cabinet .ch { margin: 0; gap: 8px; }
 .ch button {
-  background: linear-gradient(180deg, #fff, #edfaff 44%, #def4ff 45%, #cce9fc 88%, #effbff);
+  background: var(--control-reflection), linear-gradient(#fff, #edfaff 40%, #def4ff 54%, #cce9fc 86%, #effbff);
   box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px #4e90b668, 0 3px 0 #07537d, 0 0 10px #57ebff52;
 }
 .active-choices button { animation: answer-lights .28s ease-out both; }
@@ -1021,51 +1030,87 @@ button.collection-card:hover { border-color: var(--display-light); }
   border-color: #3f5775;
   background: linear-gradient(163deg, #233651, #132039 41%, #152542);
 }
-.collection-window {
+/* Open figure stands share the light direction and contact shadow. */
+.figure-stage {
   isolation: isolate;
   position: relative;
-  display: grid;
-  place-items: center;
-  width: calc(100% - 4px);
-  margin: 3px 0 4px;
-  padding: 2px;
-  border-radius: 50% 50% 12% 12% / 29% 29% 12% 12%;
-  border: 1px solid color-mix(in srgb, var(--display-light), #324668 40%);
-  background:
-    linear-gradient(133deg, #ccf8ff67, transparent 22% 67%, #9ad8ff25 70%, transparent 76%),
-    radial-gradient(ellipse at 50% 93%, color-mix(in srgb, var(--display-light) 90%, transparent), transparent 55%),
-    var(--smoked-glass);
-  box-shadow: inset 0 0 6px color-mix(in srgb, var(--display-light) 40%, transparent), 0 2px 0 #070e23;
+  display: block;
+  width: min(100%, 176px);
+  aspect-ratio: 1 / 1.21;
 }
-.collection-window::after {
-  content: "";
+.figure-stage::before, .figure-stage::after {
   position: absolute;
-  inset: auto 8% 5%;
-  height: 13%;
+  content: "";
+  pointer-events: none;
+}
+.figure-stage::before {
+  inset: auto 0 0;
+  height: 51%;
+  background: url("arcade-art/companion-plinth.webp") center bottom / contain no-repeat;
+  filter: drop-shadow(0 4px 4px #020715b8);
+}
+.figure-stage::after {
+  bottom: 22%;
+  inset-inline: 13%;
+  height: 12%;
   border-radius: 50%;
-  background: radial-gradient(ellipse, #071327b3, transparent 69%);
-  z-index: -1;
+  background: radial-gradient(ellipse, #030716dc 0 16%, #03071566 45%, transparent 72%);
 }
-button.collection-card .collection-window {
-  box-shadow:
-    inset 0 1px 0 #e6faff91,
-    inset 0 -2px 0 color-mix(in srgb, var(--display-light) 78%, transparent),
-    inset 0 0 9px color-mix(in srgb, var(--display-light) 52%, transparent),
-    0 2px 0 #070e23,
-    0 0 8px color-mix(in srgb, var(--display-light) 29%, transparent);
+.figure-pose {
+  isolation: isolate;
+  z-index: 1;
+  position: absolute;
+  inset: auto 1% 23%;
+  aspect-ratio: 1;
 }
-button.collection-card img { filter: drop-shadow(0 3px 4px #030a1ecf); }
+.figure-pose .mascot-art {
+  width: 100%;
+  height: 100%;
+  object-position: center bottom;
+}
+.figure-lit .mascot-art {
+  filter: contrast(1.1) saturate(1.04) brightness(.98);
+}
+.figure-lit::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(135deg, #fff5dc 0%, #f2d9c0 25%, transparent 50%, #12162b 74%, #12264b 100%);
+  -webkit-mask: var(--figure-image) center bottom / contain no-repeat;
+  mask: var(--figure-image) center bottom / contain no-repeat;
+  mix-blend-mode: soft-light;
+  opacity: .69;
+}
+.hero-mascot .figure-stage { margin-inline: auto; }
+.collection-card .figure-stage { width: min(100%, 100px); margin-top: 3px; }
+.collection-card:not(.locked) .figure-stage {
+  background: radial-gradient(ellipse at 44% 47%, color-mix(in srgb, var(--display-light) 24%, transparent), transparent 68%);
+}
+.collection-card.locked .figure-stage::before { opacity: .5; }
 .collection-card .card-index { font-variant-numeric: tabular-nums; }
-.prize-display, .character-display {
+.character-display {
+  min-height: 205px;
+  isolation: isolate;
+  border: 0;
+  background: radial-gradient(ellipse at 50% 64%, color-mix(in srgb, var(--display-light) 34%, transparent), transparent 66%);
+  box-shadow: none;
+}
+.character-display.rank-5 {
+  background:
+    radial-gradient(ellipse at 42% 51%, #ca80bf45, transparent 57%),
+    radial-gradient(ellipse at 65% 60%, #4b9ac74a, transparent 62%);
+}
+.prize-display {
   isolation: isolate;
   border: 2px solid transparent;
   background:
     linear-gradient(132deg, #c6f8ff3c, transparent 18% 73%, #91d9ff28) padding-box,
-    radial-gradient(ellipse at 50% 90%, color-mix(in srgb, var(--display-light, var(--character-color)) 72%, transparent), transparent 42%) padding-box,
+    radial-gradient(ellipse at 50% 90%, color-mix(in srgb, var(--character-color) 72%, transparent), transparent 42%) padding-box,
     var(--smoked-glass) padding-box, var(--cabinet-metal) border-box;
   box-shadow: inset 0 0 0 1px #b0f7fb79, inset 0 0 15px #49beff42, 0 4px 0 #070c21;
 }
-:is(.prize-display, .character-display)::before {
+.prize-display::before {
   position: absolute;
   z-index: -1;
   content: "";
@@ -1073,16 +1118,10 @@ button.collection-card img { filter: drop-shadow(0 3px 4px #030a1ecf); }
   max-width: 235px;
   height: 22%;
   bottom: 8%;
-  border: 1px solid var(--display-light, var(--character-color));
+  border: 1px solid var(--character-color);
   border-radius: 50%;
   background: radial-gradient(ellipse, #c5e7ff40, #1236568f 55%, #0c1930);
-  box-shadow: 0 5px 0 #0b1531, 0 0 18px color-mix(in srgb, var(--display-light, var(--character-color)) 65%, transparent);
-}
-.character-display.rank-5 {
-  background:
-    conic-gradient(from -40deg at 50% 84%, #76f3ff4d, transparent 12%, #ff8edb42 16% 18%, transparent 26% 74%, #ffe8a64d 77% 79%, transparent 83%) padding-box,
-    radial-gradient(ellipse at 50% 84%, #943c738a, #13152c 60%) padding-box,
-    var(--cabinet-metal) border-box;
+  box-shadow: 0 5px 0 #0b1531, 0 0 18px color-mix(in srgb, var(--character-color) 65%, transparent);
 }
 #showcase-stage::after {
   content: "";
@@ -1103,7 +1142,7 @@ button.collection-card img { filter: drop-shadow(0 3px 4px #030a1ecf); }
   background: linear-gradient(180deg, #2a4a67 0, #122139 9%, #0a162c 70%, #152640);
   box-shadow: inset 0 1px 0 #c8ecff51, 0 -3px 14px #020a1b9e;
 }
-.tab-bar button { background: var(--control-blue); }
+.tab-bar button { background: var(--control-blue); box-shadow: inset 0 1px 0 #deffff95, inset 0 -2px 1px #060e24, 0 2px 0 #030718; }
 .tab-bar button[aria-current="page"] { background: var(--control-gold); }
 #game-settings {
   border: 2px solid transparent;
@@ -1115,5 +1154,10 @@ button.collection-card img { filter: drop-shadow(0 3px 4px #030a1ecf); }
   box-shadow: inset 0 1px 5px #020817bd, 0 1px 0 #a4d2fc34;
 }
 .settings-body .settings-reset button, #confirm-settings-action {
-  background: linear-gradient(#a45d7b, #742e52 46%, #55213f);
+  background: var(--control-reflection), linear-gradient(#9d5675, #732c51 48%, #55213f 75%, #824363);
+}
+
+/* Depress the glass key without moving the surrounding cabinet. */
+:is(.secondary, .chips button, .hm, .settings-body button, .starter-choices button, .tab-bar button):active:not(:disabled) {
+  box-shadow: inset 0 2px 5px #06142b9c, inset 0 -1px 0 #ccefff3d;
 }
