@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0a1029">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%92%A1%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="arcade.css">
+<link rel="stylesheet" href="arcade.css?v=2">
 </head>
 <body>
 <main>
@@ -20,7 +20,8 @@
   </div>
 </header>
 <div id="app" tabindex="-1"></div>
-<div class="opt"><button class="snd" id="sn">🔊 おと あり</button><button class="snd" id="vo">🗣 よみあげ あり</button></div>
+<div class="opt"><button class="snd" id="sn">🔊 おと あり</button><button class="snd" id="vo">🗣 ボイス あり</button></div>
+<p class="voice-credit">キャラボイス <a href="https://voicevox.hiroshiba.jp/" target="_blank" rel="noopener noreferrer">VOICEVOX:ずんだもん</a></p>
 </main>
 <nav class="tab-bar" aria-label="ゲームメニュー">
   <button data-tab="home" onclick="arcade.navigate('home')"><i aria-hidden="true">✦</i>クイズ</button>
@@ -35,7 +36,8 @@
   </div>
 </dialog>
 <script src="characters.js"></script>
-<script src="arcade.js"></script>
+<script src="arcade-audio.js"></script>
+<script src="arcade.js?v=2"></script>
 <script>
 const Q=[];
 const q=(l,g,a,c,h)=>Q.push({l,g,a,c:c.split(","),h:h.split("/"),d:Q.length>=39?1:0});
@@ -258,14 +260,15 @@ document.addEventListener("pointerdown",()=>actx(),{once:true});
 $("sn").onclick=()=>{snd=!snd;if(snd)beep(660);$("sn").textContent=snd?"🔊 おと あり":"🔇 おと なし"};
 let vo=true;
 let jv=null, speechTimer;
-function pickVoice(){try{jv=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang))||null}catch(e){}}
+const hasNarration=Boolean(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=="undefined");
+function pickVoice(){try{const voices=speechSynthesis.getVoices().filter(v=>/^ja/i.test(v.lang));jv=voices.find(v=>/kyoko|haruka|ayumi|nanami/i.test(v.name))||voices[0]||null}catch(e){}}
 if(window.speechSynthesis){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
-function stopSpeech(){clearTimeout(speechTimer);if(window.speechSynthesis)speechSynthesis.cancel()}
-function say(t){if(!vo||!window.speechSynthesis)return;try{stopSpeech();speechTimer=setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";if(jv)u.voice=jv;u.rate=.95;u.volume=1;speechSynthesis.resume();speechSynthesis.speak(u)},80)}catch(e){}}
+function stopSpeech(){clearTimeout(speechTimer);arcadeAudio.stopVoice();if(hasNarration)speechSynthesis.cancel()}
+function say(t){if(!vo||!hasNarration)return;try{stopSpeech();speechTimer=setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";if(jv)u.voice=jv;u.rate=.94;u.pitch=1.16;u.volume=.86;speechSynthesis.resume();speechSynthesis.speak(u)},80)}catch(e){}}
 function hint(i){return "ヒント"+(i+1)+"。"+qs[qi].h[i]}
 function replay(){say(qs[qi].h.slice(0,shown).map((_,i)=>hint(i)).join("。"))}
-$("vo").onclick=()=>{vo=!vo;$("vo").textContent=vo?"🗣 よみあげ あり":"🔇 よみあげ なし";const replayButton=document.querySelector(".rd");if(replayButton)replayButton.disabled=!vo;if(vo)say("よみあげ ありです");else stopSpeech()};
-if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined"){vo=false;$("vo").textContent="🔇 よみあげ できないよ";$("vo").disabled=true}
+$("vo").onclick=()=>{vo=!vo;$("vo").textContent=vo?"🗣 ボイス あり":"🔇 ボイス なし";const replayButton=document.querySelector(".rd");if(replayButton)replayButton.disabled=!vo||!hasNarration;if(vo)arcadeAudio.voiceLine("hello","いっしょに あそぼう！");else stopSpeech()};
+$("vo").textContent="🗣 ボイス あり";
 const GN=["🐘 どうぶつ","🍙 たべもの","🌍 しぜん","🏠 くらし・ちしき","🚃 のりもの・きょうりゅう"],LN={1:"1・2ねん",3:"3・4ねん",5:"5・6ねん"};
 const pool=()=>Q.filter(x=>x.l==LV&&GS.includes(x.g)&&(!HD||x.d));
 const nq=g=>Q.filter(x=>x.l==LV&&(g<0||x.g==g)&&(!HD||x.d)).length;
@@ -287,13 +290,13 @@ q.h.slice(1).forEach((t,index)=>{const i=index+1;h+=i<shown?`<div class="h"><i>�
 if(!done)h+=`<div class="pt">いま せいかいすると <b>${4-shown}</b> てん</div>`;
 h+='<div class="ch">';ch.forEach((c,i)=>{const cl=done&&c==q.a?"yes":off.includes(i)?"no":"";h+=`<button class="${cl}" ${done||off.includes(i)?"disabled":""} onclick="pick(${i})">${c}</button>`});h+="</div>";
 if(!done&&shown<3)h+=`<button class="more" onclick="more()">つぎの ヒント <span aria-hidden="true">▶</span></button>`;
-if(!done)h+=`<button class="rd" onclick="replay()" ${vo ? "" : "disabled"}>🔈 もういちど よむ</button>`;
+if(!done)h+=`<button class="rd" onclick="replay()" ${vo&&hasNarration ? "" : "disabled"}>🔈 もういちど よむ</button>`;
 h+=`<div id="res" aria-live="polite">${m}</div>`;
 if(done)h+=`<button class="go" onclick="nxt()">${qi==TOT-1?"けっかを みる":"つぎの もんだい"}</button>`;
-$("app").innerHTML=h+'<div id="reaction"></div>'}
+$("app").innerHTML='<section class="arcade-panel quiz-cabinet">'+h+'<div id="reaction"></div></section>'}
 function more(){if(shown<3){shown++;draw("");say(hint(shown-1))}}
 function pick(i){if(done)return;const q=qs[qi];
-if(ch[i]==q.a){streak++;const p=4-shown,b=streak>=3?1:0;score+=p+b;done=true;beep(660);setTimeout(()=>beep(880),140);draw(`🎉 せいかい！ +${p}てん${b?`　🔥${streak}れんぞく！ +1`:""}`);arcade.react(guests[qi]);say("せいかい！")}
+if(ch[i]==q.a){streak++;const p=4-shown,b=streak>=3?1:0;score+=p+b;done=true;beep(660);setTimeout(()=>beep(880),140);draw(`🎉 せいかい！ +${p}てん${b?`　🔥${streak}れんぞく！ +1`:""}`);arcade.react(guests[qi]);arcadeAudio.voiceLine(qi%2?"correct-pop":"correct","せいかい！")}
 else{streak=0;ms.add(q);off.push(i);beep(180,.25);if(shown<3){shown++;draw("❌ ざんねん！ ヒントが ふえたよ");say("ざんねん。"+hint(shown-1))}else{done=true;draw(`こたえは「${q.a}」でした`);say("こたえは、"+q.a+"、でした")}}}
 function nxt(){qi++;if(qi>=TOT)end();else nextQ()}
 function confetti(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const e=["🎉","⭐","🎊","✨","🌟"];for(let i=0;i<36;i++){const c=E("span","cf",e[i%5]);c.style.left=Math.random()*95+"%";c.style.animationDelay=Math.random()*1.2+"s";document.body.appendChild(c);setTimeout(()=>c.remove(),4200)}}
@@ -306,7 +309,7 @@ $("app").innerHTML=`<div class="big arcade-panel"><h2>けっか</h2><p class="n"
 <div class="ticket-reward">▰ チケット +1</div><button class="go" onclick="arcade.navigate('play')">あそびばへ <span aria-hidden="true">›</span></button>
 ${mv?`<div class="rv"><b>まちがえた もんだい（${ms.size}）</b>${mv}</div>`:`<p>ぜんぶ ミスなし！ すごい！</p>`}
 <button class="go" onclick="start()">もういちど あそぶ</button><button class="secondary" onclick="share()">📣 シェアする</button><button class="secondary" onclick="showTop()">がくねん・ジャンルを えらぶ</button></div>`;
-window.scrollTo(0,0);
+window.scrollTo(0,0);arcadeAudio.voiceLine("result","おつかれさま！");
 if(nb||score>=m*.85){confetti();[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f),i*150))}}
 showTop();
 </script>

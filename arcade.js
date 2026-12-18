@@ -172,8 +172,8 @@ const arcade = (() => {
     byId("app").innerHTML = `<section class="arcade-panel play-panel">
       <h2>ガチャ</h2>
       <div class="gacha-machine" aria-hidden="true">
-        <div class="gacha-window">${Array.from({length: 6}, (_, i) => `<span class="capsule c${i}"></span>`).join("")}</div>
-        <div class="gacha-base"><i></i><span></span></div>
+        <img src="arcade-art/gacha.webp" width="540" height="540" alt="">
+        <span class="gacha-knob"></span><span class="capsule gacha-dispense"></span>
       </div>
       <p>${complete ? "30体 コンプリート！" : "カプセルの キャラを クレーン台で ゲットしよう！"}</p>
       ${complete ? '<button class="go" onclick="arcade.startPractice()">クレーンの れんしゅう</button><button class="secondary" onclick="arcade.navigate(\'collection\')">ずかんを みる</button>'
@@ -182,7 +182,7 @@ const arcade = (() => {
     </section>`;
   }
 
-  function drawPrize() {
+  async function drawPrize() {
     if (busy || page !== "gacha") return;
     let prize = null;
     update(save => {
@@ -194,6 +194,13 @@ const arcade = (() => {
       save.pending = newTarget(prize.id);
     });
     if (!prize) return showPlay();
+    busy = true;
+    const button = byId("app").querySelector(".go");
+    button.disabled = true;
+    document.querySelector(".gacha-machine").classList.add("spinning");
+    arcadeAudio.play("capsule");
+    await wait(reduced.matches ? 90 : 740);
+    busy = false;
     setPage("reveal");
     byId("app").innerHTML = `<section class="arcade-panel reveal-panel rank-${prize.rank}" style="--rank-color:${rankColors[prize.rank - 1]}">
       <h2>カプセル オープン！</h2>
@@ -204,6 +211,7 @@ const arcade = (() => {
     </section>`;
     const notes = [440, 550, 660, 770, 990].slice(0, prize.rank);
     notes.forEach((note, index) => setTimeout(() => beep(note, .14), index * 85));
+    arcadeAudio.voiceLine("capsule", "だれが でたかな？");
     focusApp();
   }
 
@@ -230,8 +238,8 @@ const arcade = (() => {
       <div class="target-name">${practiceTarget ? "れんしゅう　" : ""}${prize.name} ${stars(prize)}</div>
       <div class="crane-cabinet" id="cabinet" data-prize="${target.id}" aria-hidden="true">
         <div class="crane-glass">
-          <div class="crane-floor"></div><span class="crane-chute"></span>
-          <i class="cabinet-star one">✦</i><i class="cabinet-star two">✦</i>
+          <span class="crane-chute"></span>
+          <div class="crane-gantry" id="crane-gantry"></div>
           <div id="prize-toy" class="prize-toy" style="--character-color:${prize.color}">${art(prize)}</div>
           <div id="aim-marker" class="aim-marker"></div>
           <div id="crane-lift" class="crane-lift">
@@ -257,6 +265,7 @@ const arcade = (() => {
     element.style.setProperty("--y", (58 + z * .34) + "%");
     element.style.setProperty("--depth", (11 + z * .17) + "%");
     element.style.setProperty("--scale", scale);
+    element.style.setProperty("--span", (55 + z * .24) + "%");
   }
 
   function aim() {
@@ -264,6 +273,19 @@ const arcade = (() => {
     const z = byId("axis-z").valueAsNumber;
     point(byId("aim-marker"), x, z);
     point(byId("crane-lift"), x, z);
+    point(byId("crane-gantry"), 50, z);
+  }
+
+  function carryToy(toy, claw) {
+    const item = toy.getBoundingClientRect();
+    const grip = claw.getBoundingClientRect();
+    toy.classList.add("carried");
+    Object.assign(toy.style, {
+      left: `${item.left - grip.left}px`,
+      top: `${item.top - grip.top}px`,
+      width: `${item.width}px`
+    });
+    claw.append(toy);
   }
 
   async function drop() {
@@ -281,6 +303,9 @@ const arcade = (() => {
     const button = byId("crane-drop");
     const cabinet = byId("cabinet");
     const lift = byId("crane-lift");
+    const gantry = byId("crane-gantry");
+    const claw = lift.querySelector(".crane-claw");
+    const chute = cabinet.querySelector(".crane-chute");
     const feedback = byId("crane-message");
     const toy = byId("prize-toy");
     const radius = Math.min(25, 11 + (target.misses || 0) * 3);
@@ -290,18 +315,30 @@ const arcade = (() => {
     [xInput, zInput, button, ...document.querySelectorAll("[data-tab]")].forEach(control => { control.disabled = true; });
     feedback.textContent = "アームが おりるよ…";
     cabinet.classList.add("dropping");
-    beep(330, .2);
+    arcadeAudio.play("lower");
     try {
       await wait(step);
       cabinet.classList.add("grip");
-      if (caught) toy.classList.add("lifted");
+      arcadeAudio.play("grip");
+      if (caught) carryToy(toy, claw);
       await wait(reduced.matches ? 70 : 150);
       cabinet.classList.remove("dropping");
+      arcadeAudio.play("lift");
       await wait(step);
       if (caught) {
         cabinet.classList.add("to-chute");
-        point(lift, 2, 92);
+        point(lift, 10, 90);
+        point(gantry, 50, 90);
+        arcadeAudio.play("travel");
         await wait(step);
+        cabinet.classList.remove("grip");
+        const toyBox = toy.getBoundingClientRect();
+        const dropDistance = Math.max(36, chute.getBoundingClientRect().bottom - toyBox.bottom);
+        await toy.animate([
+          {translate: "0 0", opacity: 1},
+          {translate: `0 ${dropDistance}px`, opacity: 0}
+        ], {duration: reduced.matches ? 70 : 270, easing: "cubic-bezier(.6,.02,.9,.5)", fill: "forwards"}).finished;
+        arcadeAudio.play("land");
         update(save => {
           if (practicing) {
             if (target.misses === 0) practiceRun++;
@@ -337,11 +374,13 @@ const arcade = (() => {
           <button class="secondary" onclick="arcade.navigate('collection')">ずかんへ</button></section>`;
       } else {
         showPrize(roster.get(target.id));
+        arcadeAudio.voiceLine("catch", "つかまえた！");
       }
       focusApp();
     } else if (practicing || state.pending?.id === target.id) {
       cabinet.classList.remove("grip");
       feedback.textContent = "おしい！ バーを うごかして もういちど。";
+      arcadeAudio.voiceLine("retry", "おしい！ もういちど！");
       button.focus({preventScroll: true});
     } else {
       showPlay();
@@ -426,6 +465,7 @@ const arcade = (() => {
       caption.textContent = `${character.name}　${index + 1} / ${character.rank}`;
       stage.innerHTML = effect(character, index);
       beep(440 + index * 110, .16);
+      if (index === 0) arcadeAudio.voiceLine("show", "ショーの はじまり！");
       await wait(reduced.matches ? 650 : index === 4 ? 1900 : 890);
     }
     if (dialog.open && version === renderRevision) {
