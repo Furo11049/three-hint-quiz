@@ -284,23 +284,20 @@ h2, h3, p { margin: 0; }
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: 11px;
-  background: #0b2c66 url("arcade-art/crane.webp?v=3") center / 100% 100% no-repeat;
+  background: #0b2c66 url("arcade-art/crane.webp?v=4") center / 100% 100% no-repeat;
   box-shadow: inset 0 0 0 1px #001030, inset 0 0 17px #020a2b;
 }
 .crane-glass::after {
   position: absolute;
-  inset: 3% 3% 5%;
+  inset: 2%;
   content: "";
   pointer-events: none;
   z-index: 120;
-  border-radius: 3px 4px 7px 6px;
-  background:
-    linear-gradient(129deg, #edfcff26, transparent 23% 67%, #b7ebff18 67.5% 69%, transparent 69.5%),
-    linear-gradient(92deg, #b4f6ff3b, transparent 2.5% 97%, #f9d0f235);
-  box-shadow: inset 1px 0 0 #cef6ff45, inset -1px 0 0 #ffc6e730;
+  border-radius: 5px;
+  background: linear-gradient(166deg, #f0fbff14, transparent 28% 78%, #b5dfff12);
 }
 /* The opening is modeled in the deck artwork; this box marks its landing area. */
-.crane-chute { position: absolute; inset: 73% 73% 6% 8%; pointer-events: none; }
+.crane-chute { position: absolute; inset: 78% 66.9% 11.4% 15%; pointer-events: none; }
 .prize-toy, .aim-marker { position: absolute; left: var(--x); top: var(--y); }
 .prize-toy {
   z-index: 2;
@@ -340,51 +337,70 @@ h2, h3, p { margin: 0; }
 }
 .dropping .aim-marker, .to-chute .aim-marker { opacity: .32; }
 .crane-lift {
-  --claw-size: clamp(56px, 19vw, 82px);
-  --grip-offset: calc(var(--toy-size) * var(--scale) * .43 + var(--claw-size) * .66);
+  --claw-x: var(--raised-x);
+  --claw-y: var(--raised-y);
+  --claw-zoom: var(--raised-zoom);
   position: absolute;
+  inset: 0;
   z-index: 110;
-  left: var(--x);
-  top: 0;
-  width: var(--claw-size);
-  height: var(--y);
-  transform: translateX(-50%);
+  pointer-events: none;
 }
-.crane-cable {
+.dropping .crane-lift {
+  --claw-x: var(--lowered-x);
+  --claw-y: var(--lowered-y);
+  --claw-zoom: var(--lowered-zoom);
+}
+.crane-anchor {
   position: absolute;
-  top: 0;
-  left: calc(50% - 2px);
-  width: 4px;
-  height: calc(var(--claw-rest) + var(--claw-size) * .18);
-  border-radius: 1px;
-  background: repeating-linear-gradient(140deg, transparent 0 2px, #091a3980 2px 3px), linear-gradient(90deg, #20324a, #f6fbff, #526d89);
-  box-shadow: 1px 0 3px #071733c7;
-  transition: height .43s cubic-bezier(.28,.02,.52,1);
+  left: var(--mount-x);
+  top: var(--mount-y);
+  width: 10px;
+  height: 6px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #101c35 23%, #a5c2da 37%, #233c60 78%);
+}
+.crane-cable, .crane-cable::before, .crane-cable::after { position: absolute; inset: 0; }
+.crane-cable::before, .crane-cable::after { content: ""; }
+.crane-cable::before {
+  background: #203653;
+  clip-path: polygon(calc(var(--mount-x) - 2px) var(--mount-y), calc(var(--mount-x) + 2px) var(--mount-y), calc(var(--claw-x) + 2px) var(--claw-y), calc(var(--claw-x) - 2px) var(--claw-y));
+}
+.crane-cable::after {
+  background: repeating-linear-gradient(152deg, #d1eafa 0 2px, #91acc4 2px 4px);
+  clip-path: polygon(calc(var(--mount-x) - 1px) var(--mount-y), calc(var(--mount-x) + .7px) var(--mount-y), calc(var(--claw-x) + .7px) var(--claw-y), calc(var(--claw-x) - 1px) var(--claw-y));
 }
 .crane-claw {
   position: absolute;
-  top: var(--claw-rest);
-  left: 0;
-  width: 100%;
+  left: var(--claw-x);
+  top: var(--claw-y);
+  width: clamp(56px, 19vw, 82px);
   aspect-ratio: 1;
   z-index: 3;
-  transition: top .43s cubic-bezier(.28,.02,.52,1);
+  transform: translate(-50%, -19%);
 }
 .claw-model {
   position: absolute;
   inset: 0;
   z-index: 108;
-  transform: scale(var(--mechanism-scale));
-  transform-origin: center 22%;
+  transform: scale(var(--claw-zoom));
+  transform-origin: center 19%;
   background: url("arcade-art/crane-grabber.webp") 0% 50% / 700% 100% no-repeat;
   filter: drop-shadow(1px 3px 2px #06132ac7);
   transition: background-position .15s steps(6, end);
 }
-.dropping .crane-cable { height: calc(100% - var(--grip-offset) + var(--claw-size) * .18); }
-.dropping .crane-claw { top: calc(100% - var(--grip-offset)); }
 .grip .claw-model { background-position: 100% 50%; }
 .crane-lift .carried { z-index: 107; }
-.to-chute .crane-lift { transition: left .4s ease-in-out, height .4s ease-in-out; }
+.crane-cabinet:is(.dropping, .grip, .to-chute) .crane-claw {
+  transition: left .43s cubic-bezier(.28,.02,.52,1), top .43s cubic-bezier(.28,.02,.52,1);
+}
+.crane-cabinet:is(.dropping, .grip, .to-chute) .crane-cable::before,
+.crane-cabinet:is(.dropping, .grip, .to-chute) .crane-cable::after {
+  transition: clip-path .43s cubic-bezier(.28,.02,.52,1);
+}
+.crane-cabinet:is(.dropping, .grip, .to-chute) .claw-model {
+  transition: background-position .15s steps(6, end), transform .43s cubic-bezier(.28,.02,.52,1);
+}
 .crane-message { min-height: 2lh; display: grid; align-items: center; }
 .prize-display, .character-display { position: relative; min-height: 184px; display: grid; place-items: center; background: radial-gradient(ellipse, color-mix(in srgb, var(--character-color), transparent 56%), transparent 66%); }
 .character-display > img { width: 145px; filter: drop-shadow(0 8px 13px var(--character-color)); }
@@ -720,7 +736,7 @@ dialog::backdrop { background: #030617dc; }
   content: "";
   inset: 1px 3px 11px;
   border-radius: 10px 10px 13px 13px;
-  clip-path: polygon(4% 0, 96% 3%, 100% 100%, 0 95%);
+  clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%);
   background:
     linear-gradient(128deg, #c2edff55, transparent 24% 74%, #ffa5e532),
     linear-gradient(180deg, #55758c, #2b4663 23%, #172f4a 56%, #416c87 98%);
@@ -746,7 +762,6 @@ dialog::backdrop { background: #030617dc; }
 .stick-base {
   position: absolute;
   inset: 37px 7% 4px;
-  transform: rotate(5deg) skewX(-5deg);
   border: 1px solid #95c0dc;
   border-radius: 50%;
   background:
@@ -801,7 +816,7 @@ dialog::backdrop { background: #030617dc; }
   bottom: 11px;
   width: min(91%, 110px);
   aspect-ratio: 1.39;
-  transform: translateX(-50%) rotate(5deg) skewX(-5deg);
+  transform: translateX(-50%);
   border: 1px solid #a8cde2;
   background:
     radial-gradient(ellipse at 50% 45%, #05091c 60%, transparent 61%),

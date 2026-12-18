@@ -326,6 +326,7 @@ const arcade = (() => {
 
   function craneMechanism() {
     return `<div class="crane-lift" id="crane-lift" aria-hidden="true">
+        <span class="crane-anchor"></span>
         <span class="crane-cable"></span>
         <div class="crane-claw"><span class="claw-model"></span></div>
       </div>`;
@@ -357,7 +358,7 @@ const arcade = (() => {
       : '<p>🔒 クイズを さいごまで あそんで、チケットを もらうと アームを うごかせるよ。</p><button class="go" onclick="arcade.navigate(\'home\')">クイズへ</button>'}
     </section>`;
     positionStarterToys(starter.queue);
-    point(byId("crane-lift"), 50, 20);
+    pointLift(byId("crane-lift"), 50, 20);
     if (animateArrival) {
       const latest = document.querySelector(".set-prize:last-child");
       latest.classList.add("starter-arrival");
@@ -431,16 +432,25 @@ const arcade = (() => {
     bindStick(byId("crane-stick"));
   }
 
+  // Camera used to render the cabinet in crane.webp. The lens, aspect ratio
+  // and downward pitch apply equally to the floor and to the hanging crane.
+  const cranePitch = 23 * Math.PI / 180;
+  const craneSin = Math.sin(cranePitch);
+  const craneCos = Math.cos(cranePitch);
+  function projectCrane(x, z, height) {
+    const across = (x - 50) * .034;
+    const forward = 5.65 + 3.65 - z * .0335;
+    const down = 4.05 - height;
+    const depth = forward * craneCos + down * craneSin;
+    const up = forward * craneSin - down * craneCos;
+    return {x: 50 + 145 * across / depth, y: 50 - (145 / .75) * up / depth, depth};
+  }
+
   function point(element, x, z) {
-    // Screen-space projection onto the rendered playfield. The back edge is
-    // narrower and elevated, with a slight turn toward the right-hand wall.
-    const depth = z / 100;
-    const floorY = 49 + 43 * depth + (x - 50) * .026;
-    element.style.setProperty("--x", (49 + (x - 50) * (.53 + .36 * depth)) + "%");
-    element.style.setProperty("--y", floorY + "%");
-    element.style.setProperty("--claw-rest", (10 + 15 * depth) / floorY * 100 + "%");
-    element.style.setProperty("--scale", .68 + .32 * depth);
-    element.style.setProperty("--mechanism-scale", .78 + .24 * depth);
+    const floor = projectCrane(x, z, 0);
+    element.style.setProperty("--x", floor.x + "%");
+    element.style.setProperty("--y", floor.y + "%");
+    element.style.setProperty("--scale", 7.06 / floor.depth);
   }
 
   function pointToy(toy, x, z) {
@@ -448,12 +458,24 @@ const arcade = (() => {
     toy.style.zIndex = 2 + Math.round(z);
   }
 
+  function pointLift(lift, x, z) {
+    const mount = projectCrane(x, z, 3.10);
+    const raised = projectCrane(x, z, 2.44);
+    const lowered = projectCrane(x, z, 1.12);
+    for (const [name, position] of [["mount",mount], ["raised",raised], ["lowered",lowered]]) {
+      lift.style.setProperty(`--${name}-x`, position.x + "%");
+      lift.style.setProperty(`--${name}-y`, position.y + "%");
+    }
+    lift.style.setProperty("--raised-zoom", 7.04 / raised.depth);
+    lift.style.setProperty("--lowered-zoom", 7.04 / lowered.depth);
+  }
+
   const clampCrane = value => Math.max(0, Math.min(100, value));
 
   function aim() {
     const {x, z} = craneAim;
     point(byId("aim-marker"), x, z);
-    point(byId("crane-lift"), x, z);
+    pointLift(byId("crane-lift"), x, z);
   }
 
   function moveCrane(dx, dz) {
@@ -606,7 +628,7 @@ const arcade = (() => {
     const start = craneAim;
     const outcome = craneOutcome(Math.hypot(start.x - target.x, start.z - target.z), target.misses);
     const caught = outcome === "catch";
-    const finish = {x: 13, z: 82};
+    const finish = {x: 50 - 1.30 / .034, z: (3.65 - .66) / .0335};
     const step = reduced.matches ? 90 : 430;
     const controls = [byId("crane-stick"), button, ...document.querySelectorAll("[data-tab], .buddy-help")];
     let destination = {x: target.x, z: target.z};
@@ -636,7 +658,7 @@ const arcade = (() => {
         cabinet.classList.add("to-chute");
         cabinet.dataset.phase = "travel";
         feedback.textContent = "取り出し口へ はこんでるよ…";
-        point(lift, x, z);
+        pointLift(lift, x, z);
         arcadeAudio.play("travel");
         await wait(step);
         destination = {x: Math.max(14, x), z: Math.min(82, z)};
