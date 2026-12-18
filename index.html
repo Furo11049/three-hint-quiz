@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0a1029">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%92%A1%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="arcade.css?v=2">
+<link rel="stylesheet" href="arcade.css?v=3">
 </head>
 <body>
 <main>
@@ -271,14 +271,19 @@ $("vo").onclick=()=>{vo=!vo;$("vo").textContent=vo?"🗣 ボイス あり":"🔇
 $("vo").textContent="🗣 ボイス あり";
 const GN=["🐘 どうぶつ","🍙 たべもの","🌍 しぜん","🏠 くらし・ちしき","🚃 のりもの・きょうりゅう"],LN={1:"1・2ねん",3:"3・4ねん",5:"5・6ねん"};
 const pool=()=>Q.filter(x=>x.l==LV&&GS.includes(x.g)&&(!HD||x.d));
-const nq=g=>Q.filter(x=>x.l==LV&&(g<0||x.g==g)&&(!HD||x.d)).length;
+const nq=g=>Q.filter(x=>x.l==LV&&x.g==g&&(!HD||x.d)).length;
 function setHd(v){HD=v;showTop()}
 function setLv(v){LV=v;showTop()}
-function tg(g){if(g<0)GS=GS.length==5?[0]:[0,1,2,3,4];else{const i=GS.indexOf(g);if(i>=0){if(GS.length>1)GS.splice(i,1)}else GS.push(g);GS.sort()}showTop()}
+function tg(g){
+  const index=GS.indexOf(g);
+  if(index===-1){GS.push(g);GS.sort()}
+  else if(GS.length>1)GS.splice(index,1);
+  showTop();
+}
 function showTop(){arcade.setPage("home");const n=Math.min(10,pool().length);
 $("app").innerHTML=`${arcade.homeIntro()}<section class="arcade-panel quiz-setup"><p class="setup-label">がくねん</p><div class="chips">${[1,3,5].map(v=>`<button class="${v==LV?"on":""}" aria-pressed="${v===LV}" onclick="setLv(${v})">${LN[v]}</button>`).join("")}</div>
 <p class="setup-label">むずかしさ</p><div class="chips"><button class="${HD?"":"on"}" aria-pressed="${!HD}" onclick="setHd(0)">ふつう</button><button class="${HD?"on":""}" aria-pressed="${Boolean(HD)}" onclick="setHd(1)">🔥 むずかしい</button></div>
-<p class="setup-label">ジャンル <small>いくつでも えらべるよ</small></p><div class="chips two"><button class="${GS.length==5?"on":""}" aria-pressed="${GS.length===5}" onclick="tg(-1)">${GS.length==5?"✅ ":""}🎲 ぜんぶ<br><small>${nq(-1)}もんから</small></button>${GN.map((t,g)=>`<button class="${GS.includes(g)?"on":""}" aria-pressed="${GS.includes(g)}" onclick="tg(${g})">${GS.includes(g)?"✅ ":""}${t}<br><small>${nq(g)}もんから</small></button>`).join("")}</div>
+<p class="setup-label">ジャンル <small>いくつでも えらべるよ</small></p><div class="chips two">${GN.map((t,g)=>`<button class="${GS.includes(g)?"on":""}" aria-pressed="${GS.includes(g)}" onclick="tg(${g})">${GS.includes(g)?"✅ ":""}${t}<br><small>${nq(g)}もんから</small></button>`).join("")}</div>
 <div class="start-meta"><span>${n}もん</span><span>ベスト ${B[bk()]||0} / ${MX(n)}</span></div><button class="go" onclick="start()" ${n ? "" : "disabled"}>クイズ スタート <span aria-hidden="true">▶</span></button></section>`}
 function start(){const p=pool();qs=[...shuf(p.filter(x=>!seen.includes(sid(x)))),...shuf(p.filter(x=>seen.includes(sid(x))))].slice(0,10);TOT=qs.length;
 seen=[...seen.filter(i=>!qs.some(x=>sid(x)==i)),...qs.map(sid)].slice(-90);try{localStorage.setItem("3hqseen",JSON.stringify(seen))}catch(e){}
