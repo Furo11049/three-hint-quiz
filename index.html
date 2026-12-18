@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0a1029">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%92%A1%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="arcade.css?v=5">
+<link rel="stylesheet" href="arcade.css?v=6">
 </head>
 <body>
 <main>
@@ -37,9 +37,9 @@
 </dialog>
 <script src="characters.js"></script>
 <script src="arcade-audio.js"></script>
-<script src="arcade.js?v=4"></script>
+<script src="arcade.js?v=5"></script>
 <script src="quiz-questions.js?v=2"></script>
-<script src="quiz-wording.js"></script>
+<script src="quiz-language.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const GN=["🐘 どうぶつ","🍙 たべもの","🌍 しぜん","🏠 くらし・ちしき","🚃 のりもの・きょうりゅう","🏀 スポーツ・あそび"];
@@ -83,8 +83,7 @@ $("vo").textContent="🗣 ボイス あり";
 const pool=()=>quizQuestions.filter(question=>question.level<=LV&&GS.includes(question.genre));
 const nq=genre=>quizQuestions.filter(question=>question.level<=LV&&question.genre===genre).length;
 function displayName(label){
-  const [kana, written=kana]=label.split("|");
-  return LV===1?kana:written;
+  return spellQuizLabel(label,LV);
 }
 function setHd(v){HD=v;showTop()}
 function setLv(v){LV=v;showTop()}
@@ -98,7 +97,9 @@ function showTop(){arcade.setPage("home");const n=Math.min(10,pool().length);
 $("app").innerHTML=`${arcade.homeIntro()}<section class="arcade-panel quiz-setup"><p class="setup-label">がくねん</p><div class="chips">${[1,3,5].map(v=>`<button class="${v==LV?"on":""}" aria-pressed="${v===LV}" onclick="setLv(${v})">${LN[v]}</button>`).join("")}</div>
 <p class="setup-label">むずかしさ</p><div class="chips"><button class="${HD?"":"on"}" aria-pressed="${!HD}" onclick="setHd(0)">ふつう</button><button class="${HD?"on":""}" aria-pressed="${Boolean(HD)}" onclick="setHd(1)">🔥 むずかしい</button></div>
 <p class="setup-label">ジャンル <small>いくつでも えらべるよ</small></p><div class="chips two">${GN.map((t,g)=>`<button class="${GS.includes(g)?"on":""}" aria-pressed="${GS.includes(g)}" onclick="tg(${g})">${GS.includes(g)?"✅ ":""}${t}<br><small>${nq(g)}もんから</small></button>`).join("")}</div>
-<div class="start-meta"><span>${n}もん</span><span>ベスト ${B[bk()]||0} / ${MX(n)}</span></div><button class="go" onclick="start()" ${n ? "" : "disabled"}>クイズ スタート <span aria-hidden="true">▶</span></button></section>`}
+<div class="start-meta"><span>${n}もん</span><span>ベスト ${B[bk()]||0} / ${MX(n)}</span></div>
+<button class="go" onclick="start()" ${n ? "" : "disabled"}>クイズ スタート <span aria-hidden="true">▶</span></button>
+${n ? `<div class="ticket-guide" aria-label="チケットの もらいかた"><span>▰ さいごまで <b>1まい</b></span><span>${arcade.ticketBonusGoal(n)}もん せいかい <b>2まい</b></span><span>${arcade.ticketTopGoal(n)}もん せいかい <b>3まい</b></span></div>` : ""}</section>`}
 function start(){const p=pool();qs=[...shuf(p.filter(x=>!seen.includes(sid(x)))),...shuf(p.filter(x=>seen.includes(sid(x))))].slice(0,10);TOT=qs.length;
 seen=[...seen.filter(i=>!qs.some(x=>sid(x)==i)),...qs.map(sid)].slice(-quizQuestions.length*3);try{localStorage.setItem("3hqseen",JSON.stringify(seen))}catch(e){}
 qi=0;score=0;streak=0;ms=new Set();roundComplete=false;guests=arcade.roundGuests(TOT);arcade.setPage("quiz");nextQ();window.scrollTo(0,0)}
@@ -123,22 +124,9 @@ function hintCard(question,index,extraClass=""){
 }
 
 function answerDiagram(question){
-  const topic=learningDiagrams[question.label];
-  if(topic){
-    const [caption,steps]=topic;
-    return `<figure class="answer-diagram">
-      <figcaption>${spellQuizClue(caption,LV)}</figcaption>
-      <ol class="diagram-steps">${steps.map(([icon,text])=>`<li><span class="diagram-icon" aria-hidden="true">${icon}</span>${spellQuizClue(text,LV)}</li>`).join("")}</ol>
-    </figure>`;
-  }
-  const candidates=ch.filter(label=>label===question.label||question.matching.includes(label));
-  return `<figure class="answer-diagram">
-    <figcaption>ヒントで しぼる</figcaption>
-    <div class="diagram-compare">
-      <div><b>ヒント2に あう</b><ul>${candidates.map(label=>`<li>${displayName(label)}</li>`).join("")}</ul></div>
-      <span class="diagram-arrow" aria-hidden="true">→</span>
-      <div><b>ヒント3で きまる</b><strong>${displayName(question.label)}</strong></div>
-    </div>
+  const frames=quizFactFrames.get(question.label);
+  return `<figure class="answer-diagram" aria-label="${displayName(question.label)}の まめちしきの図">
+    <ol class="diagram-steps">${frames.map(([icon,caption])=>`<li><span class="diagram-icon" aria-hidden="true">${icon}</span><span>${caption[quizLanguageBand(LV)]}</span></li>`).join("")}</ol>
   </figure>`;
 }
 
@@ -164,7 +152,7 @@ function draw(message){
     markup+="</div>";
   }
   markup+=`<div id="res" aria-live="polite">${message}</div>`;
-  if(done)markup+=`<div class="answer-note"><strong>💡 ${displayName(question.label)}の まめちしき</strong><p>${spellQuizClue(question.fact,LV)}</p>${answerDiagram(question)}</div>
+  if(done)markup+=`<div class="answer-note"><strong>💡 ${displayName(question.label)}の まめちしき</strong>${answerDiagram(question)}<p>${spellQuizClue(question.fact,LV)}</p></div>
     <button class="go" onclick="nxt()">${qi===TOT-1?"けっかを みる":"つぎの もんだい"}</button>`;
   $("app").innerHTML='<section class="arcade-panel quiz-cabinet">'+markup+'<div id="reaction"></div></section>';
 }
@@ -217,11 +205,12 @@ function nxt(){
 function confetti(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const e=["🎉","⭐","🎊","✨","🌟"];for(let i=0;i<36;i++){const c=E("span","cf",e[i%5]);c.style.left=Math.random()*95+"%";c.style.animationDelay=Math.random()*1.2+"s";document.body.appendChild(c);setTimeout(()=>c.remove(),4200)}}
 function share(){const t=`スリーヒントクイズ（${LN[LV]}）で ${score}てん とったよ！`;if(navigator.share)navigator.share({title:"スリーヒントクイズ",text:t,url:location.href}).catch(()=>{});else window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(t)+"&url="+encodeURIComponent(location.href))}
 function E(t,c,x){const e=document.createElement(t);e.className=c;e.textContent=x;return e}
-function end(){if(roundComplete||qi!==TOT)return;roundComplete=true;arcade.setPage("result");arcade.finishQuiz(LV,HD,score);const k=bk(),nb=score>(B[k]||0);if(nb){B[k]=score;try{localStorage.setItem(RECORDS_KEY,JSON.stringify(B))}catch(e){}}
+function end(){if(roundComplete||qi!==TOT)return;roundComplete=true;arcade.setPage("result");const tickets=arcade.finishQuiz(LV,HD,score,TOT-ms.size,TOT);const k=bk(),nb=score>(B[k]||0);if(nb){B[k]=score;try{localStorage.setItem(RECORDS_KEY,JSON.stringify(B))}catch(e){}}
 const m=MX(TOT),r=score>=m*.85?"クイズ王！":score>=m*.65?"クイズめいじん！":score>=m*.4?"なかなか すごい！":"つぎは もっと とれるよ！";
 const mv=[...ms].map(q=>`<p><b>${displayName(q.label)}</b>　${spellQuizClue(clueText(q,2),LV)}</p>`).join("");
 $("app").innerHTML=`<div class="big arcade-panel"><h2>けっか</h2><p class="n">${score}<span style="font-size:22px"> / ${m}</span></p><p><b>${r}</b></p>${nb?"<p>🎊 ベストスコア こうしん！</p>":`<p>ベストスコア：${B[k]||0}</p>`}
-<div class="ticket-reward">▰ チケット +1</div><button class="go" onclick="arcade.navigate('play')">あそびばへ <span aria-hidden="true">›</span></button>
+<div class="ticket-reward">▰ チケット +${tickets}</div>
+${arcade.companionLine(ms.size===0?"まんてん！ やったね！":"いっしょに あそべて うれしいよ！","cheer")}<button class="go" onclick="arcade.navigate('play')">あそびばへ <span aria-hidden="true">›</span></button>
 ${mv?`<div class="rv"><b>まちがえた もんだい（${ms.size}）</b>${mv}</div>`:`<p>ぜんぶ ミスなし！ すごい！</p>`}
 <button class="go" onclick="start()">もういちど あそぶ</button><button class="secondary" onclick="share()">📣 シェアする</button><button class="secondary" onclick="showTop()">がくねん・ジャンルを えらぶ</button></div>`;
 window.scrollTo(0,0);arcadeAudio.voiceLine("result","おつかれさま！");
