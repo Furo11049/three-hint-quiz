@@ -12,7 +12,7 @@ const arcade = (() => {
   let lastAction = -1;
   let practiceRun = 0;
   let practiceTarget = null;
-  let state = readState({tickets: 1, owned: [], companion: null, pending: null, guest: 0, hardBest: 0, firstGrabs: 0, practiceStreak: 0});
+  let state = readState({tickets: 1, owned: [], companion: null, pending: null, guest: 0, hardBest: 0, orderedHardBest: 0, firstGrabs: 0, practiceStreak: 0});
   let renderRevision = 0;
 
   function savedCount(value) {
@@ -35,6 +35,7 @@ const arcade = (() => {
         pending,
         guest: savedCount(saved.guest),
         hardBest: savedCount(saved.hardBest),
+        orderedHardBest: savedCount(saved.orderedHardBest),
         firstGrabs: savedCount(saved.firstGrabs),
         practiceStreak: savedCount(saved.practiceStreak)
       };
@@ -104,7 +105,7 @@ const arcade = (() => {
     return `<section class="home-hero">
       <div class="hero-copy">
         <h2>クイズに挑戦！</h2>
-        <p>3つの ヒントで こたえを あてよう。<br>さいごまで あそぶと チケット1まい！</p>
+        <p>3つの ヒントを ひらいて こたえよう。<br>さいごまで あそぶと チケット1まい！</p>
       </div>
       <div class="hero-mascot" style="--character-color:${feature.color}">${art(feature)}
         ${companion ? `<span>あいぼう：${companion.name}</span>` : ""}
@@ -160,7 +161,7 @@ const arcade = (() => {
 
   function finishQuiz(level, hard, score) {
     update(save => {
-      if (level === 5 && hard) save.hardBest = Math.max(save.hardBest, score);
+      if (level === 5 && hard) save.orderedHardBest = Math.max(save.orderedHardBest, score);
       save.tickets++;
     });
   }
@@ -416,7 +417,7 @@ const arcade = (() => {
       <details class="records" open>
         <summary>チャレンジきろく</summary>
         <ul>
-          <li><span>5・6ねん・むずかしいで まんてん</span><b>${state.hardBest} / ${MX(10)}てん</b></li>
+          <li><span>5・6ねん・むずかしいで まんてん</span><b>${state.orderedHardBest} / ${MX(10)}てん</b></li>
           <li><span>クレーンの いっぱつゲット</span><b>${state.firstGrabs}かい</b></li>
           <li><span>★★★★★を あつめる</span><b>${state.owned.filter(id => roster.get(id).rank === 5).length} / 2</b></li>
           <li><span>ぜんキャラ コンプリート</span><b>${state.owned.length} / ${characters.length}</b></li>

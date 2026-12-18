@@ -519,3 +519,15 @@ dialog::backdrop { background: #030617dc; }
   background: radial-gradient(circle at 34% 29%, #fff 3%, var(--slider) 34%, #1b5396 120%);
   box-shadow: 0 0 10px color-mix(in srgb, var(--slider), transparent 30%);
 }
+.answer-note {
+  color: var(--muted);
+  padding: 9px 11px;
+  margin-bottom: 10px;
+  background: #101b38;
+  border: 1px solid #426890;
+  border-radius: 9px;
+  font-size: .82rem;
+  text-align: left;
+}
+.answer-note strong { color: var(--cyan); }
+.answer-note p { margin-top: 3px; }
