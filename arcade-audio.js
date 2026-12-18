@@ -1,21 +1,37 @@
 const arcadeAudio = (() => {
   let noise;
-  let voiceAudio;
+  let voiceAudio, voiceSource, voiceBus;
 
   function voiceLine(name, fallback) {
-    if (!vo) return;
+    if (!vo || !voiceVolume) return;
     stopSpeech();
     voiceAudio = new Audio(`arcade-audio/${name}.mp3`);
-    voiceAudio.volume = .75;
+    const context = actx();
+    if (context) {
+      if (!voiceBus) {
+        voiceBus = context.createGain();
+        voiceBus.connect(context.destination);
+      }
+      voiceSource = context.createMediaElementSource(voiceAudio);
+      voiceSource.connect(voiceBus);
+    }
+    applyVoiceVolume();
     const clip = voiceAudio;
     clip.play().catch(() => {
       if (voiceAudio === clip && fallback) say(fallback);
     });
   }
 
+  function applyVoiceVolume() {
+    if (voiceBus) voiceBus.gain.value = vo ? .75 * voiceVolume : 0;
+    if (voiceAudio && !voiceSource) voiceAudio.volume = vo ? .75 * voiceVolume : 0;
+  }
+
   function stopVoice() {
     if (voiceAudio) voiceAudio.pause();
+    if (voiceSource) voiceSource.disconnect();
     voiceAudio = null;
+    voiceSource = null;
   }
 
   function oscillator(context, time, duration, from, to, volume, type = "triangle") {
@@ -32,7 +48,7 @@ const arcadeAudio = (() => {
     gain.gain.exponentialRampToValueAtTime(volume, time + Math.min(.012, duration / 3));
     gain.gain.exponentialRampToValueAtTime(.0001, time + duration);
     output.connect(gain);
-    gain.connect(context.destination);
+    gain.connect(soundOutput(context));
     source.start(time, offset);
     source.stop(time + duration);
   }
@@ -59,7 +75,7 @@ const arcadeAudio = (() => {
   }
 
   function play(cue) {
-    if (!snd) return;
+    if (!snd || !soundVolume) return;
     const context = actx();
     if (!context || context.state === "closed") return;
     const now = context.currentTime + .012;
@@ -84,5 +100,5 @@ const arcadeAudio = (() => {
     }
   }
 
-  return {play, voiceLine, stopVoice};
+  return {play, voiceLine, stopVoice, applyVoiceVolume};
 })();

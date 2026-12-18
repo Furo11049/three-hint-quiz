@@ -8,26 +8,64 @@
 <meta name="theme-color" content="#0a1029">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%92%A1%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="arcade.css?v=6">
+<link rel="stylesheet" href="arcade.css?v=8">
 </head>
 <body>
 <main>
 <header class="marquee">
   <div class="wordmark"><span aria-hidden="true">✦</span><h1><em>スリーヒント</em>クイズ</h1><span aria-hidden="true">✦</span></div>
   <div class="wallet">
-    <span><i aria-hidden="true">▰</i> チケット <b id="ticket-count">1</b></span>
+    <span><i aria-hidden="true">▰</i> チケット <b id="ticket-count">0</b></span>
+    <span class="starter-wallet" id="free-ticket-wallet"><i aria-hidden="true">✦</i> 無料チケット <b id="free-ticket-count">5</b>枚</span>
     <span><i aria-hidden="true">★</i> ずかん <b id="owned-count">0</b> / 30</span>
   </div>
 </header>
 <div id="app" tabindex="-1"></div>
-<div class="opt"><button class="snd" id="sn">🔊 おと あり</button><button class="snd" id="vo">🗣 ボイス あり</button></div>
 <p class="voice-credit">キャラボイス <a href="https://voicevox.hiroshiba.jp/" target="_blank" rel="noopener noreferrer">VOICEVOX:ずんだもん</a></p>
 </main>
 <nav class="tab-bar" aria-label="ゲームメニュー">
   <button data-tab="home" onclick="arcade.navigate('home')"><i aria-hidden="true">✦</i>クイズ</button>
   <button data-tab="play" onclick="arcade.navigate('play')"><i aria-hidden="true">◈</i>あそびば</button>
   <button data-tab="collection" onclick="arcade.navigate('collection')"><i aria-hidden="true">▦</i>ずかん</button>
+  <button id="open-settings" type="button" aria-haspopup="dialog"><i aria-hidden="true">⚙</i>せってい</button>
 </nav>
+<dialog id="game-settings" aria-labelledby="settings-heading">
+  <div class="settings-body">
+    <header class="settings-heading"><h2 id="settings-heading">せってい</h2><button id="close-settings" type="button" aria-label="せっていを とじる">×</button></header>
+    <section class="settings-section" aria-labelledby="audio-heading">
+      <h3 id="audio-heading">音と よみあげ</h3>
+      <div class="settings-audio">
+        <label for="sound-volume">こうか音</label><output id="sound-amount" for="sound-volume">100%</output>
+        <input id="sound-volume" type="range" min="0" max="100" step="5" value="100">
+        <button id="sn" type="button" aria-pressed="true">おと あり</button>
+        <label for="voice-volume">ボイス・よみあげ</label><output id="voice-amount" for="voice-volume">100%</output>
+        <input id="voice-volume" type="range" min="0" max="100" step="5" value="100">
+        <button id="vo" type="button" aria-pressed="true">ボイス あり</button>
+      </div>
+    </section>
+    <section class="settings-section" aria-labelledby="record-heading">
+      <h3 id="record-heading">きろくコード</h3>
+      <p>コードを コピーすると、ほかの 端末で つづきから あそべるよ。</p>
+      <div class="settings-code-row">
+        <input id="record-code-out" type="text" readonly aria-label="きろくコード">
+        <button id="copy-record" type="button" disabled>コピー</button>
+      </div>
+      <div class="settings-code-row">
+        <input id="record-code-in" type="text" placeholder="コードを はる" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="きろくコードを 入れる">
+        <button id="import-record" type="button">よみこむ</button>
+      </div>
+    </section>
+    <section class="settings-section settings-reset" aria-labelledby="reset-heading">
+      <h3 id="reset-heading">初期化</h3>
+      <button id="reset-game" type="button">さいしょから</button>
+    </section>
+    <p id="settings-message" role="status" aria-live="polite"></p>
+    <div id="settings-confirm" hidden>
+      <button id="confirm-settings-action" type="button"></button>
+      <button id="cancel-settings-action" type="button">やめる</button>
+    </div>
+  </div>
+</dialog>
 <dialog id="showcase" aria-labelledby="showcase-caption">
   <div class="showcase-content">
     <form method="dialog"><button class="secondary" aria-label="えんしゅつを とじる" autofocus>×</button></form>
@@ -36,8 +74,8 @@
   </div>
 </dialog>
 <script src="characters.js"></script>
-<script src="arcade-audio.js"></script>
-<script src="arcade.js?v=5"></script>
+<script src="arcade-audio.js?v=2"></script>
+<script src="arcade.js?v=7"></script>
 <script src="quiz-questions.js?v=2"></script>
 <script src="quiz-language.js"></script>
 <script>
@@ -46,23 +84,27 @@ const GN=["🐘 どうぶつ","🍙 たべもの","🌍 しぜん","🏠 くら�
 const LN={1:"1・2ねん",3:"3・4ねん",5:"5・6ねん"};
 const RECORDS_KEY="3hq-ordered-scores";
 let TOT=10,LV=3,GS=GN.map((_,index)=>index),HD=0,B={};
-let qs,qi,score,shown,choicesShown,picked,done,ch,guests,roundComplete,snd=true,ac,streak=0,ms=new Set(),seen=[];
+let qs,qi,score,shown,choicesShown,picked,done,ch,guests,roundComplete,ac,soundBus,streak=0,ms=new Set(),seen=[];
+let snd=true, vo=true, soundVolume=1, voiceVolume=1;
 try{seen=JSON.parse(localStorage.getItem("3hqseen")||"[]")}catch(e){}
 const MX=n=>n*3+Math.max(0,n-2),sid=x=>LV+"|"+x.genre+"|"+x.label;
 try{B=JSON.parse(localStorage.getItem(RECORDS_KEY)||"{}")}catch(e){}
 const bk=()=>LV+"|"+GS.join("")+"|"+HD;
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function actx(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=="running")ac.resume()}catch(e){}return ac}
-function beep(f,d){if(!snd)return;const c=actx();if(!c)return;try{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+(d||.18));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+(d||.18)+.02)}catch(e){}}
+function soundOutput(context){
+  if(!soundBus){soundBus=context.createGain();soundBus.connect(context.destination)}
+  soundBus.gain.value=snd?soundVolume:0;
+  return soundBus;
+}
+function beep(f,d){if(!snd||!soundVolume)return;const c=actx();if(!c)return;try{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+(d||.18));o.connect(g);g.connect(soundOutput(c));o.start(t);o.stop(t+(d||.18)+.02)}catch(e){}}
 document.addEventListener("pointerdown",()=>actx(),{once:true});
-$("sn").onclick=()=>{snd=!snd;if(snd)beep(660);$("sn").textContent=snd?"🔊 おと あり":"🔇 おと なし"};
-let vo=true;
 let jv=null, speechTimer;
 const hasNarration=Boolean(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=="undefined");
 function pickVoice(){try{const voices=speechSynthesis.getVoices().filter(v=>/^ja/i.test(v.lang));jv=voices.find(v=>/kyoko|haruka|ayumi|nanami/i.test(v.name))||voices[0]||null}catch(e){}}
 if(window.speechSynthesis){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
 function stopSpeech(){clearTimeout(speechTimer);arcadeAudio.stopVoice();if(hasNarration)speechSynthesis.cancel()}
-function say(t){if(!vo||!hasNarration)return;try{stopSpeech();speechTimer=setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";if(jv)u.voice=jv;u.rate=.94;u.pitch=1.16;u.volume=.86;speechSynthesis.resume();speechSynthesis.speak(u)},80)}catch(e){}}
+function say(t){if(!vo||!voiceVolume||!hasNarration)return;try{stopSpeech();speechTimer=setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";if(jv)u.voice=jv;u.rate=.94;u.pitch=1.16;u.volume=.86*voiceVolume;speechSynthesis.resume();speechSynthesis.speak(u)},80)}catch(e){}}
 function clueText(question,index){
   return index===2&&!HD?question.normalClue:question.clues[index];
 }
@@ -70,16 +112,12 @@ function readHint(index){
   if(document.body.dataset.screen!=="quiz"||index<0||index>=shown)return;
   say("ヒント"+(index+1)+"。"+clueText(qs[qi],index));
 }
-$("vo").onclick=()=>{
-  vo=!vo;
-  $("vo").textContent=vo?"🗣 ボイス あり":"🔇 ボイス なし";
-  document.querySelectorAll(".hint-read").forEach(card=>{card.disabled=!vo||!hasNarration});
+function refreshHintAudio(){
+  const available=vo&&voiceVolume>0&&hasNarration;
+  document.querySelectorAll(".hint-read").forEach(card=>{card.disabled=!available});
   const instruction=$("hint-read-instruction");
-  if(instruction)instruction.hidden=!vo||!hasNarration;
-  if(vo)arcadeAudio.voiceLine("hello","いっしょに あそぼう！");
-  else stopSpeech();
-};
-$("vo").textContent="🗣 ボイス あり";
+  if(instruction)instruction.hidden=!available;
+}
 const pool=()=>quizQuestions.filter(question=>question.level<=LV&&GS.includes(question.genre));
 const nq=genre=>quizQuestions.filter(question=>question.level<=LV&&question.genre===genre).length;
 function displayName(label){
@@ -94,12 +132,12 @@ function tg(g){
   showTop();
 }
 function showTop(){arcade.setPage("home");const n=Math.min(10,pool().length);
-$("app").innerHTML=`${arcade.homeIntro()}<section class="arcade-panel quiz-setup"><p class="setup-label">がくねん</p><div class="chips">${[1,3,5].map(v=>`<button class="${v==LV?"on":""}" aria-pressed="${v===LV}" onclick="setLv(${v})">${LN[v]}</button>`).join("")}</div>
+$("app").innerHTML=`${arcade.homeIntro(n)}<section class="arcade-panel quiz-setup"><p class="setup-label">がくねん</p><div class="chips">${[1,3,5].map(v=>`<button class="${v==LV?"on":""}" aria-pressed="${v===LV}" onclick="setLv(${v})">${LN[v]}</button>`).join("")}</div>
 <p class="setup-label">むずかしさ</p><div class="chips"><button class="${HD?"":"on"}" aria-pressed="${!HD}" onclick="setHd(0)">ふつう</button><button class="${HD?"on":""}" aria-pressed="${Boolean(HD)}" onclick="setHd(1)">🔥 むずかしい</button></div>
 <p class="setup-label">ジャンル <small>いくつでも えらべるよ</small></p><div class="chips two">${GN.map((t,g)=>`<button class="${GS.includes(g)?"on":""}" aria-pressed="${GS.includes(g)}" onclick="tg(${g})">${GS.includes(g)?"✅ ":""}${t}<br><small>${nq(g)}もんから</small></button>`).join("")}</div>
 <div class="start-meta"><span>${n}もん</span><span>ベスト ${B[bk()]||0} / ${MX(n)}</span></div>
 <button class="go" onclick="start()" ${n ? "" : "disabled"}>クイズ スタート <span aria-hidden="true">▶</span></button>
-${n ? `<div class="ticket-guide" aria-label="チケットの もらいかた"><span>▰ さいごまで <b>1まい</b></span><span>${arcade.ticketBonusGoal(n)}もん せいかい <b>2まい</b></span><span>${arcade.ticketTopGoal(n)}もん せいかい <b>3まい</b></span></div>` : ""}</section>`}
+</section>`}
 function start(){const p=pool();qs=[...shuf(p.filter(x=>!seen.includes(sid(x)))),...shuf(p.filter(x=>seen.includes(sid(x))))].slice(0,10);TOT=qs.length;
 seen=[...seen.filter(i=>!qs.some(x=>sid(x)==i)),...qs.map(sid)].slice(-quizQuestions.length*3);try{localStorage.setItem("3hqseen",JSON.stringify(seen))}catch(e){}
 qi=0;score=0;streak=0;ms=new Set();roundComplete=false;guests=arcade.roundGuests(TOT);arcade.setPage("quiz");nextQ();window.scrollTo(0,0)}
@@ -117,7 +155,7 @@ function nextQ(){
 }
 function hintCard(question,index,extraClass=""){
   const text=spellQuizClue(clueText(question,index),LV);
-  return `<button class="h hint-read ${extraClass}" onclick="readHint(${index})" ${vo&&hasNarration?"":"disabled"}>
+  return `<button class="h hint-read ${extraClass}" onclick="readHint(${index})" ${vo&&voiceVolume>0&&hasNarration?"":"disabled"}>
     <i>ヒント${index+1}</i><span>${text}</span>
     <i class="hint-sound"><span aria-hidden="true">♪</span><span class="sr-only">よむ</span></i>
   </button>`;
@@ -141,7 +179,7 @@ function draw(message){
   }
   if(!choicesShown){
     const action=shown<3?"ヒント"+(shown+1)+"を ひらく":"4たくを みる";
-    markup+=`<p class="pt" aria-live="polite">ヒント <b>${shown} / 3</b><span id="hint-read-instruction" ${vo&&hasNarration?"":"hidden"}> · カードを おすと よめるよ</span></p>
+    markup+=`<p class="pt" aria-live="polite">ヒント <b>${shown} / 3</b><span id="hint-read-instruction" ${vo&&voiceVolume>0&&hasNarration?"":"hidden"}> · カードを おすと よめるよ</span></p>
       <button class="more" onclick="more()">${action} <span aria-hidden="true">▶</span></button>`;
   }else{
     markup+='<div class="ch">';
@@ -209,13 +247,13 @@ function end(){if(roundComplete||qi!==TOT)return;roundComplete=true;arcade.setPa
 const m=MX(TOT),r=score>=m*.85?"クイズ王！":score>=m*.65?"クイズめいじん！":score>=m*.4?"なかなか すごい！":"つぎは もっと とれるよ！";
 const mv=[...ms].map(q=>`<p><b>${displayName(q.label)}</b>　${spellQuizClue(clueText(q,2),LV)}</p>`).join("");
 $("app").innerHTML=`<div class="big arcade-panel"><h2>けっか</h2><p class="n">${score}<span style="font-size:22px"> / ${m}</span></p><p><b>${r}</b></p>${nb?"<p>🎊 ベストスコア こうしん！</p>":`<p>ベストスコア：${B[k]||0}</p>`}
-<div class="ticket-reward">▰ チケット +${tickets}</div>
-${arcade.companionLine(ms.size===0?"まんてん！ やったね！":"いっしょに あそべて うれしいよ！","cheer")}<button class="go" onclick="arcade.navigate('play')">あそびばへ <span aria-hidden="true">›</span></button>
+${arcade.rewardCompanion(tickets,ms.size===0)}<button class="go" onclick="arcade.navigate('play')">あそびばへ <span aria-hidden="true">›</span></button>
 ${mv?`<div class="rv"><b>まちがえた もんだい（${ms.size}）</b>${mv}</div>`:`<p>ぜんぶ ミスなし！ すごい！</p>`}
 <button class="go" onclick="start()">もういちど あそぶ</button><button class="secondary" onclick="share()">📣 シェアする</button><button class="secondary" onclick="showTop()">がくねん・ジャンルを えらぶ</button></div>`;
 window.scrollTo(0,0);arcadeAudio.voiceLine("result","おつかれさま！");
 if(nb||score>=m*.85){confetti();[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f),i*150))}}
 showTop();
 </script>
+<script src="quiz-settings.js"></script>
 </body>
 </html>

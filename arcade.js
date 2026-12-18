@@ -17,7 +17,9 @@ const arcade = (() => {
   let stickMove = null;
   let starterSelection = 0;
   const starterLimit = 5;
-  let state = readState({tickets: 0, starter: {drawn: 0, unlocked: false, queue: []}, owned: [], copies: {}, watched: [], companion: null, pending: null, guest: 0, hardBest: 0, orderedHardBest: 0, firstGrabs: 0, practiceStreak: 0});
+  const newStarter = () => ({drawn: 0, unlocked: false, queue: []});
+  const starterTickets = save => starterLimit - save.starter.drawn;
+  let state = readState({tickets: 0, starter: newStarter(), owned: [], copies: {}, watched: [], companion: null, pending: null, guest: 0, hardBest: 0, orderedHardBest: 0, firstGrabs: 0, practiceStreak: 0});
   let renderRevision = 0;
 
   function savedCount(value) {
@@ -40,7 +42,7 @@ const arcade = (() => {
         queue: saved.starter.queue.filter(prize => prize && roster.has(prize.id)
           && [prize.x, prize.z].every(value => Number.isFinite(value) && value >= 0 && value <= 100))
           .slice(0, starterLimit).map(prize => ({id: prize.id, x: prize.x, z: prize.z, tilt: Number(prize.tilt) || 0}))
-      } : null;
+      } : newStarter();
       return {
         starter,
         tickets: Number.isSafeInteger(saved.tickets) && saved.tickets >= 0 ? saved.tickets : 1,
@@ -73,6 +75,9 @@ const arcade = (() => {
 
   function refreshHeader() {
     byId("ticket-count").textContent = state.tickets;
+    const free = starterTickets(state);
+    byId("free-ticket-count").textContent = free;
+    byId("free-ticket-wallet").hidden = !free;
     byId("owned-count").textContent = state.owned.length;
   }
 
@@ -116,27 +121,43 @@ const arcade = (() => {
     return `<span class="rarity" style="--rank-color:${rankColors[character.rank - 1]}" aria-label="ほし ${character.rank}">${"★".repeat(character.rank)}${"☆".repeat(5 - character.rank)}</span>`;
   }
 
-  function homeIntro() {
+  function homeIntro(total) {
     const companion = roster.get(state.companion);
     const feature = companion || roster.get("mofumaru");
+    const free = starterTickets(state);
     return `<section class="home-hero">
       <div class="hero-copy">
         <h2>クイズに挑戦！</h2>
-        <p>3つの ヒントを ひらいて こたえよう。<br>あそんで チケットを あつめよう！</p>
+        ${total ? `<div class="hero-ticket-bubble">
+          <p>クイズで チケットが もらえるよ！</p>
+          <dl class="ticket-guide">
+            <div><dt>さいごまで</dt><dd>1枚</dd></div>
+            <div><dt>${ticketBonusGoal(total)}問 せいかい</dt><dd>2枚</dd></div>
+            <div><dt>${ticketTopGoal(total)}問 せいかい</dt><dd>3枚</dd></div>
+          </dl>
+        </div>` : ""}
       </div>
       <div class="hero-mascot" style="--character-color:${feature.color}">${art(feature)}
         ${companion ? `<span>あいぼう：${companion.name}</span>` : ""}
       </div>
     </section>
-    ${!companion ? `<button class="secondary home-prize" onclick="arcade.navigate('play')">${state.starter?.drawn < starterLimit ? "無料ガチャを ひく" : state.pending || !state.tickets ? "あそびばへ" : "ガチャで あいぼうを みつける"} <span aria-hidden="true">›</span></button>` : ""}`;
+    ${free || !companion ? `<button class="secondary home-prize" onclick="arcade.navigate('play')">${free ? "無料ガチャを ひく（のこり " + free + "回）" : state.pending || !state.tickets ? "あそびばへ" : "ガチャで あいぼうを みつける"} <span aria-hidden="true">›</span></button>` : ""}`;
   }
 
-  function companionLine(message, mood = "") {
-    const companion = roster.get(state.companion);
+  function companionLine(message, mood = "", fallback = null) {
+    const companion = roster.get(state.companion) || fallback;
     if (!companion) return "";
     return `<aside class="companion-line ${mood}" style="--character-color:${companion.color}">
       ${art(companion)}<p><strong>${companion.name}</strong><span>${message}</span></p>
     </aside>`;
+  }
+
+  function rewardCompanion(tickets, perfect) {
+    return companionLine(
+      `${perfect ? "まんてん！ " : ""}チケットを ${tickets}枚 ゲットしたよ！`,
+      "cheer ticket-reward",
+      roster.get("mofumaru")
+    );
   }
 
   function roundGuests(count) {
@@ -198,9 +219,9 @@ const arcade = (() => {
   }
 
   function showPlay() {
-    if (state.pending) return showCrane();
-    if (state.starter?.drawn === starterLimit && state.starter.queue.length) return showStarter();
-    const freeDraws = state.starter ? starterLimit - state.starter.drawn : 0;
+    const freeDraws = starterTickets(state);
+    if (!freeDraws && state.pending) return showCrane();
+    if (!freeDraws && state.starter.queue.length) return showStarter();
     setPage("gacha");
     const complete = state.owned.length === characters.length;
     byId("app").innerHTML = `<section class="arcade-panel play-panel">
@@ -214,7 +235,8 @@ const arcade = (() => {
       ${freeDraws ? `<button class="go" onclick="arcade.drawPrize()">無料ガチャを まわす <small>のこり ${freeDraws}回</small></button>`
         : state.tickets ? '<button class="go" onclick="arcade.drawPrize()">ガチャを まわす <small>チケット 1まい</small></button>'
         : '<p class="empty-note">クイズを さいごまで あそんで チケットを もらおう。</p><button class="go" onclick="arcade.navigate(\'home\')">クイズへ</button>'}
-      ${complete ? '<button class="secondary" onclick="arcade.startPractice()">クレーンの れんしゅう</button>' : ""}
+      ${freeDraws && state.pending ? '<button class="secondary" onclick="arcade.openCrane()">前の 景品を ねらう</button>' : ""}
+      ${complete && !freeDraws ? '<button class="secondary" onclick="arcade.startPractice()">クレーンの れんしゅう</button>' : ""}
     </section>`;
   }
 
@@ -223,9 +245,8 @@ const arcade = (() => {
     let prize = null;
     let starterDraw = 0;
     update(save => {
-      if (save.pending) return;
-      const free = save.starter && save.starter.drawn < starterLimit;
-      if (!free && (!save.tickets || save.starter?.queue.length)) return;
+      const free = starterTickets(save) > 0;
+      if (!free && (save.pending || !save.tickets || save.starter.queue.length)) return;
       let roll = Math.random() * characters.reduce((total, character) => total + weights[character.rank - 1], 0);
       prize = characters.find(character => (roll -= weights[character.rank - 1]) < 0) || characters.at(-1);
       if (free) {
@@ -351,7 +372,7 @@ const arcade = (() => {
   }
 
   function newTarget(id) {
-    return {id, x: 24 + Math.floor(Math.random() * 53), z: 20 + Math.floor(Math.random() * 61), misses: 0};
+    return {id, x: 24 + Math.floor(Math.random() * 53), z: 20 + Math.floor(Math.random() * 61), tilt: 0, misses: 0};
   }
 
   function startPractice(reset = true) {
@@ -772,7 +793,8 @@ const arcade = (() => {
     refreshHeader();
   });
 
-  return {setPage, navigate, homeIntro, roundGuests, speaker, react, finishQuiz, ticketBonusGoal, ticketTopGoal, companionLine, coachCrane,
+  return {recordState: () => readState(state), canChangeRecord: () => !busy,
+    setPage, navigate, homeIntro, roundGuests, speaker, react, finishQuiz, ticketBonusGoal, ticketTopGoal, rewardCompanion, coachCrane,
     drawPrize, startPractice, openCrane: () => { showCrane(); focusApp(); }, drop,
     openCharacter, equip, showActions,
     openStarter: () => { if (!busy && page === "reveal") { showStarter(starterSelection, true); focusApp(); } },
