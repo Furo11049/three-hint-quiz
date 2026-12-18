@@ -843,6 +843,18 @@ dialog::backdrop { background: #030617dc; }
 .crane-stick-help { margin: 9px 0 0; font-size: .78rem; text-align: center; }
 .crane-panel .buddy-help { width: auto; margin: 0 auto 3px; }
 .crane-panel .crane-message { min-height: 1lh; }
+.practice-entry { min-height: 44px; }
+.practice-entry small, .practice-badge {
+  display: inline-block;
+  margin-inline-start: 5px;
+  padding: 2px 7px;
+  border: 1px solid #4f9ab1;
+  border-radius: 999px;
+  background: #123752;
+  color: #cbf7ff;
+  font-size: .73rem;
+  white-space: nowrap;
+}
 
 .set-prize { width: calc(var(--toy-size) * .85); filter: drop-shadow(0 5px 3px #041029a6); }
 .starter-cabinet .set-prize { width: var(--toy-size); }
