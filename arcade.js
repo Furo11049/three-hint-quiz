@@ -715,11 +715,11 @@ const arcade = (() => {
       <div class="collection-grid">${characters.map((character, index) => {
         const owned = state.owned.includes(character.id);
         if (!owned) return `<div class="collection-card locked" aria-label="${index + 1} みはっけん">
-          <span class="card-index">${String(index + 1).padStart(2, "0")}</span>${art(character)}<strong>？？？</strong>${stars(character)}
+          <span class="card-index">${String(index + 1).padStart(2, "0")}</span><span class="collection-window">${art(character)}</span><strong>？？？</strong>${stars(character)}
         </div>`;
-        return `<button class="collection-card" onclick="arcade.openCharacter('${character.id}')">
+        return `<button class="collection-card" style="--display-light:${rankColors[character.rank - 1]}" onclick="arcade.openCharacter('${character.id}')">
           <span class="card-index">${state.companion === character.id ? "あいぼう" : String(index + 1).padStart(2, "0")}</span>
-          ${art(character)}<strong>${character.name}</strong>${stars(character)}
+          <span class="collection-window">${art(character)}</span><strong>${character.name}</strong>${stars(character)}
           <span class="collection-copies">${state.copies[character.id]}体</span>
         </button>`;
       }).join("")}</div>
@@ -742,7 +742,7 @@ const arcade = (() => {
     setPage("character");
     byId("app").innerHTML = `<section class="arcade-panel character-panel">
       <button class="secondary back-link" onclick="arcade.navigate('collection')">‹ ずかんへ</button>
-      <div class="character-display" style="--character-color:${character.color}">${art(character)}</div>
+      <div class="character-display rank-${character.rank}" style="--character-color:${character.color};--display-light:${rankColors[character.rank - 1]}">${art(character)}</div>
       ${stars(character)}<h2>${character.name}</h2><p>ゲット ${state.copies[id]}体 · アクション ${character.rank}しゅるい</p>
       <button class="go" onclick="arcade.showActions('${id}')">えんしゅつを みる</button>
       <button class="secondary" ${equipped ? "disabled" : ""} onclick="arcade.equip('${id}')">${equipped ? "いまの あいぼう" : "あいぼうに する"}</button>

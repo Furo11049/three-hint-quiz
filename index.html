@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>スリーヒントクイズ</title>
-<meta name="theme-color" content="#0a1029">
+<meta name="theme-color" content="#080d21">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%92%A1%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="arcade.css?v=8">
+<link rel="stylesheet" href="arcade.css?v=9">
 </head>
 <body>
 <main>
@@ -75,7 +75,7 @@
 </dialog>
 <script src="characters.js"></script>
 <script src="arcade-audio.js?v=2"></script>
-<script src="arcade.js?v=7"></script>
+<script src="arcade.js?v=8"></script>
 <script src="quiz-questions.js?v=2"></script>
 <script src="quiz-language.js"></script>
 <script>
@@ -171,25 +171,26 @@ function answerDiagram(question){
 function draw(message){
   const question=qs[qi];
   let markup=`<div class="bar"><button class="hm" onclick="arcade.navigate('home')">🏠 ホーム</button><span>もんだい ${qi+1} / ${TOT}</span><span>${streak>=2?"🔥"+streak+" ":""}⭐ ${score}てん</span></div>`;
-  markup+=arcade.speaker(guests[qi],hintCard(question,0,"speaking"));
+  markup+='<div class="hint-display">'+arcade.speaker(guests[qi],hintCard(question,0,"speaking"));
   for(let i=1;i<3;i++){
     markup+=i<shown
       ? hintCard(question,i)
       : `<div class="h lock"><i>ヒント${i+1}</i><span aria-label="まだ ひらいていない">◆</span></div>`;
   }
+  markup+='</div><div class="quiz-controls">';
   if(!choicesShown){
     const action=shown<3?"ヒント"+(shown+1)+"を ひらく":"4たくを みる";
-    markup+=`<p class="pt" aria-live="polite">ヒント <b>${shown} / 3</b><span id="hint-read-instruction" ${vo&&voiceVolume>0&&hasNarration?"":"hidden"}> · カードを おすと よめるよ</span></p>
+    markup+=`<p class="pt" aria-live="polite"><span class="hint-lamps" aria-hidden="true">${[1,2,3].map(step=>`<i class="${step<=shown?"lit":""}"></i>`).join("")}</span> ヒント <b>${shown} / 3</b><span id="hint-read-instruction" ${vo&&voiceVolume>0&&hasNarration?"":"hidden"}> · カードを おすと よめるよ</span></p>
       <button class="more" onclick="more()">${action} <span aria-hidden="true">▶</span></button>`;
   }else{
-    markup+='<div class="ch">';
+    markup+=`<div class="ch${done?"":" active-choices"}">`;
     ch.forEach((label,index)=>{
       const style=done&&(label===question.label?"yes":index===picked?"no":"");
       markup+=`<button class="${style||""}" ${done?"disabled":""} onclick="pick(${index})">${displayName(label)}</button>`;
     });
     markup+="</div>";
   }
-  markup+=`<div id="res" aria-live="polite">${message}</div>`;
+  markup+=`</div><div id="res" aria-live="polite">${message}</div>`;
   if(done)markup+=`<div class="answer-note"><strong>💡 ${displayName(question.label)}の まめちしき</strong>${answerDiagram(question)}<p>${spellQuizClue(question.fact,LV)}</p></div>
     <button class="go" onclick="nxt()">${qi===TOT-1?"けっかを みる":"つぎの もんだい"}</button>`;
   $("app").innerHTML='<section class="arcade-panel quiz-cabinet">'+markup+'<div id="reaction"></div></section>';
