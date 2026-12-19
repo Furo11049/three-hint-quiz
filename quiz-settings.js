@@ -343,7 +343,7 @@
     try {
       const record = await read();
       if (dialog.open && version === dialogVersion && attempt === importVersion) {
-        setPending({type: "load", record}, `チケット ${record.game.tickets}枚、クレーン券 ${record.game.craneTickets || 0}枚、ずかん ${record.game.owned.length}しゅるい。いまの きろくと 入れかえる？`);
+        setPending({type: "load", record}, `ガチャ券 ${record.game.tickets}枚、クレーン券 ${record.game.craneTickets || 0}枚、ずかん ${record.game.owned.length}しゅるい。いまの きろくと 入れかえる？`);
       }
     } catch {
       if (dialog.open && version === dialogVersion && attempt === importVersion) setPending(null, errorText);
@@ -378,7 +378,7 @@
 
   $("reset-game").onclick = () => {
     importVersion++;
-    setPending({type: "reset"}, "チケット、図鑑、ベストスコアを 消して さいしょから はじめる？");
+    setPending({type: "reset"}, "ガチャ券、クレーン券、図鑑、ベストスコアを 消して さいしょから はじめる？");
   };
   $("cancel-settings-action").onclick = () => {
     importVersion++;

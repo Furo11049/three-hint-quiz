@@ -181,7 +181,7 @@ const arcade = (() => {
       <div class="hero-copy">
         <h2>クイズで あそぼう！</h2>
         ${total ? `<div class="hero-ticket-bubble">
-          <p>チケットを あつめよう♪</p>
+          <p>ガチャ券を あつめよう♪</p>
           <dl class="ticket-guide">
             <div><dt>さいごまで</dt><dd>1枚</dd></div>
             <div><dt>${ticketBonusGoal(total)}問 せいかい</dt><dd>2枚</dd></div>
@@ -208,7 +208,7 @@ const arcade = (() => {
 
   function rewardCompanion(tickets, perfect) {
     return companionLine(
-      `${perfect ? "まんてん！ " : ""}チケットを ${tickets}枚 ゲットしたよ！`,
+      `${perfect ? "まんてん！ " : ""}ガチャ券を ${tickets}枚 ゲットしたよ！`,
       "cheer ticket-reward",
       roster.get("mofumaru")
     );
@@ -317,8 +317,8 @@ const arcade = (() => {
       ${companionLine("どの キャラが でるか たのしみ！")}
       ${freeDraws ? `<button class="go" onclick="arcade.drawPrize()">無料ガチャを まわす <small>のこり ${freeDraws}回</small></button>`
         : cabinetFull ? '<p>待っている 景品が いっぱいだよ。クレーンで ねらってみよう。</p><button class="go" onclick="arcade.navigate(\'crane\')">UFOキャッチャーへ</button>'
-        : state.tickets ? '<button class="go" onclick="arcade.drawPrize()">ガチャを まわす <small>チケット 1まい</small></button>'
-        : '<p class="empty-note">クイズを さいごまで あそんで チケットを もらおう。</p><button class="go" onclick="arcade.navigate(\'home\')">クイズへ</button>'}
+        : state.tickets ? '<button class="go" onclick="arcade.drawPrize()">ガチャを まわす <small>ガチャ券 1枚</small></button>'
+        : '<p class="empty-note">クイズを さいごまで あそんで ガチャ券を もらおう。</p><button class="go" onclick="arcade.navigate(\'home\')">クイズへ</button>'}
       ${practiceEntry}
     </section>`;
   }
@@ -545,7 +545,7 @@ const arcade = (() => {
     if (!keepAim) craneAim = {x: 50, z: 50};
     byId("app").innerHTML = `<section class="arcade-panel play-panel crane-panel">
       <h2>${practicing ? "クレーンの れんしゅう" : "UFOキャッチャー"}</h2>
-      <div class="target-name" id="crane-target-name">${practicing ? 'どの ぬいぐるみも ねらえるよ <span class="practice-badge">チケット 0まい</span>' : ""}</div>
+      <div class="target-name" id="crane-target-name">${practicing ? 'どの ぬいぐるみも ねらえるよ <span class="practice-badge">クレーン券 0枚</span>' : ""}</div>
       <div class="crane-cabinet" id="cabinet" ${practicing ? "data-practice" : pending ? `data-prize="${pending.id}" data-target-x="${pending.x}" data-target-z="${pending.z}"` : "data-ticketed"} aria-hidden="true">
         <div class="crane-glass">
           <span class="crane-chute"></span>
@@ -569,7 +569,7 @@ const arcade = (() => {
       ${ticketed && waiting > 0 ? `<p>台の うしろで 景品 ${waiting}体が 待っているよ。</p>` : ""}
       ${ticketed && !state.craneTickets ? `<p>クレーン券が なくなったよ。景品は そのまま 残るよ。</p>
         <button class="go" onclick="arcade.navigate('gacha')">ガチャで クレーン券を ゲット</button>
-        ${state.tickets ? '<button class="secondary" onclick="arcade.exchangeCraneTicket()">チケット1枚を クレーン券1枚に かえる</button>' : ""}` : ""}
+        ${state.tickets ? '<button class="secondary" onclick="arcade.exchangeCraneTicket()">ガチャ券1枚を クレーン券1枚に かえる</button>' : ""}` : ""}
       ${state.companion || practicing ? `<button class="secondary buddy-help" onclick="arcade.coachCrane()">${state.companion ? "あいぼうに きく" : "ねらいの ヒント"}</button>` : ""}
       <div id="crane-companion">${companionLine("まんなかを ねらおう！")}</div>
       ${practicing ? leavePractice : practiceEntry}
