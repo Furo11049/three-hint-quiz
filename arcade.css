@@ -245,6 +245,39 @@ h2, h3, p { margin: 0; }
 .crane-choice-art span::before { content: ""; position: absolute; left: 49%; bottom: 81%; height: 70%; width: 5%; background: #d5f3ff; }
 .reveal-panel .crane-pass { width: fit-content; margin: 12px auto; padding: 5px 12px; border: 1px solid #ffe596; border-radius: 8px; color: #ffefb1; background: #43341e; }
 .reveal-panel .crane-pass.bonus { background: #773855; box-shadow: 0 0 14px #ffca8266; }
+.gacha-rates { margin-top: 16px; border: 1px solid #4c7494; border-radius: 12px; background: #101d37; }
+.gacha-rates summary { padding: 9px; color: #c6f4ff; font-weight: 850; cursor: pointer; }
+.gacha-rates table { width: 100%; border-collapse: collapse; font-size: clamp(.68rem, 2.8vw, .83rem); font-variant-numeric: tabular-nums; }
+.gacha-rates th, .gacha-rates td { border-block-start: 1px solid #395270; padding: 6px 3px; white-space: nowrap; }
+.gacha-rates thead { color: #cfdef3; background: #1a2e4b; }
+.gacha-rates tbody tr:first-child { background: #3a2b50; }
+.gacha-rates p { margin: 7px 5px; font-size: .72rem; }
+.jackpot-slot { min-height: 100px; display: grid; place-items: center; }
+.jackpot-slot .bonus:not([hidden]) {
+  position: relative; isolation: isolate; display: grid; grid-template-columns: auto auto; gap: 2px 10px; align-items: center;
+  margin: 4px 2px 10px; padding: 10px 15px; font-weight: 750;
+  background: radial-gradient(ellipse at 25% 0%, #ffe68366, transparent 75%), linear-gradient(145deg, #862c5a, #492653);
+  animation: gacha-jackpot .72s ease-out both;
+}
+.jackpot-slot .bonus::before {
+  content: ""; position: absolute; z-index: -1; inset: -28px -17px; pointer-events: none;
+  background: repeating-conic-gradient(from -7deg, #ffed8862 0deg 8deg, transparent 8deg 27deg);
+  mask-image: radial-gradient(ellipse, transparent 20%, #000 46%, transparent 70%);
+  animation: jackpot-rays .9s ease-out both;
+}
+.jackpot-slot strong { font-size: 1.28rem; color: #ffef98; text-shadow: 0 2px 2px #7b313e; }
+.jackpot-tickets { grid-row: span 2; display: grid; place-items: center; width: 65px; height: 47px; }
+.jackpot-tickets i { grid-area: 1 / 1; width: 41px; height: 27px; border: 1px solid #fff7c4; border-radius: 4px; background: linear-gradient(155deg, #fffad4, #ffcb55 55%, #d58723); box-shadow: 0 3px 3px #3e2218; transform: translateX(var(--ticket-x, 0)) rotate(var(--ticket-tilt, 0deg)); animation: jackpot-ticket .56s var(--ticket-delay, .16s) cubic-bezier(.2,.75,.34,1.2) both; }
+.jackpot-tickets i:first-child { --ticket-x: -10px; --ticket-tilt: -28deg; --ticket-delay: .02s; }
+.jackpot-tickets i:nth-child(2) { --ticket-x: 10px; --ticket-tilt: 25deg; --ticket-delay: .09s; }
+.jackpot-tickets i:last-child::after { content: "✦"; display: block; margin: 3px; color: #844707; border: 1px dashed #9d5c2d; font-size: .7rem; }
+@keyframes gacha-jackpot {
+  from { opacity: .1; transform: translateY(10px) scale(.83); }
+  65% { transform: translateY(-2px) scale(1.04); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes jackpot-rays { from { opacity: 0; transform: scale(.58); } 55% { opacity: 1; } to { opacity: .38; transform: scale(1); } }
+@keyframes jackpot-ticket { from { opacity: 0; translate: 0 14px; scale: .55; } to { opacity: 1; translate: none; scale: 1; } }
 .rarity { color: var(--rank-color); white-space: nowrap; letter-spacing: .06em; font-weight: 950; }
 .gacha-machine {
   position: relative; width: min(90%, 285px); margin: 9px auto 8px;
@@ -308,9 +341,10 @@ h2, h3, p { margin: 0; }
   position: relative;
   width: 115px;
   transform: rotate(-13deg);
-  background:
+  --shell:
     radial-gradient(ellipse at 34% 19%, #fff 1% 4%, #d3fbffc2 9%, transparent 30%),
     linear-gradient(#7ebce9 4%, #2a5a96 41%, #c9e5fb 47%, #11234b 49% 51%, #4871af 55%, #203c77 79%, #102045);
+  background: var(--shell);
   box-shadow: inset -9px -10px 16px #071631a0, 0 13px 14px #050c27b3;
 }
 .closed-capsule::after {
@@ -328,6 +362,32 @@ h2, h3, p { margin: 0; }
 .capsule-tease[data-hint="prismatic"] .closed-capsule::after {
   background: linear-gradient(90deg, #80edff, #e6b9ff 29%, #fff5a3 60%, #f7b5ec);
   box-shadow: -5px 0 12px #60d9fbd6, 5px 0 12px #ffb3cbb3;
+}
+.capsule-tease[data-phase="hush"] .capsule-stage::before { opacity: .04; }
+.capsule-tease[data-phase="hush"] .closed-capsule::after { animation: none; opacity: .12; }
+.capsule-tease[data-phase="charge"] .closed-capsule { animation: capsule-tension .64s ease-in-out both; }
+.capsule-tease[data-phase="charge"] .closed-capsule::after { animation: none; height: 5px; opacity: .94; }
+.capsule-tease[data-phase="open"] .closed-capsule { background: none; border-color: transparent; box-shadow: none; }
+.closed-capsule i { display: none; }
+.capsule-tease[data-phase="open"] .closed-capsule i {
+  display: block; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid #dcf9ff;
+  background: var(--shell); clip-path: inset(0 0 50%); animation: capsule-split .37s ease-out both;
+}
+.capsule-tease[data-phase="open"] .closed-capsule i + i { clip-path: inset(50% 0 0); animation-direction: reverse; animation-name: capsule-bottom; }
+.capsule-tease[data-phase="open"] .closed-capsule::after { animation: none; opacity: 0; }
+.capsule-tease[data-phase="open"] .capsule-stage::after {
+  content: ""; position: absolute; inset: 9%; pointer-events: none;
+  background: radial-gradient(ellipse, #fffbec 1%, #ffeba4a0 25%, transparent 65%);
+  animation: capsule-bloom .37s ease-out both;
+}
+@keyframes capsule-split { from { transform: none; } to { transform: translate(-17px, -35px) rotate(-18deg); } }
+@keyframes capsule-bottom { from { transform: translate(18px, 24px) rotate(12deg); } to { transform: none; } }
+@keyframes capsule-bloom { from { opacity: .3; transform: scale(.44); } to { opacity: .86; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .capsule-tease .closed-capsule, .capsule-tease .closed-capsule::after,
+  .capsule-tease[data-phase="open"] .closed-capsule i, .capsule-tease[data-phase="open"] .capsule-stage::after,
+  .jackpot-slot .bonus:not([hidden]), .jackpot-slot .bonus::before, .jackpot-tickets i { animation: none; }
+  .capsule-stage::before { transition: none; }
 }
 @keyframes capsule-tension {
   22% { transform: rotate(-3deg) translateY(-2px); }
@@ -503,6 +563,13 @@ h2, h3, p { margin: 0; }
   0%, 40% { border-color: #fff2ad; box-shadow: inset 0 0 19px #ffd44e, 0 0 14px #ffd44e; }
 }
 .crane-message { min-height: 2lh; display: grid; align-items: center; }
+.crane-message:empty { display: none; }
+.crane-panel .crane-active-play { color: #a4ffd9; font-weight: 800; }
+#crane-ticket-confirm { width: min(88vw, 350px); }
+#crane-ticket-confirm form { padding: 16px; text-align: center; }
+#crane-ticket-confirm h3 { color: #fce398; }
+#crane-ticket-confirm form > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#crane-ticket-confirm form button { width: 100%; margin: 0; }
 .prize-display, .character-display { position: relative; min-height: 184px; display: grid; place-items: center; background: radial-gradient(ellipse, color-mix(in srgb, var(--character-color), transparent 56%), transparent 66%); }
 .character-display > img { width: 145px; filter: drop-shadow(0 8px 13px var(--character-color)); }
 .prize-panel h3 { font-size: 1.4rem; }

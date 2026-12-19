@@ -157,6 +157,17 @@ const arcadeAudio = (() => {
       texture(context, now, .105, 330, .24, .6);
       oscillator(context, now, .17, 128, 55, .14, "sine");
       click(context, now + .07, 1020, .065);
+    } else if (cue === "gacha-charge") {
+      oscillator(context, now, .62, 196, 522, .06, "sine");
+      texture(context, now + .16, .43, 1450, .05, .85);
+    } else if (cue === "gacha-open") {
+      click(context, now, 2600, .2);
+      oscillator(context, now, .32, 740, 988, .07, "triangle");
+    } else if (cue === "gacha-jackpot") {
+      [523, 659, 784, 1047].forEach((pitch, index) => {
+        oscillator(context, now + index * .11, .28, pitch, pitch, .075, "triangle");
+      });
+      [1047, 1319, 1568].forEach(pitch => oscillator(context, now + .48, .54, pitch, pitch, .04, "sine"));
     } else if (cue.startsWith("hint-")) {
       const pitches = {
         "hint-soft": [620],

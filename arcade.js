@@ -3,6 +3,11 @@ const arcade = (() => {
   const roster = new Map(characters.map(character => [character.id, character]));
   const rankColors = ["#58cfff", "#73f7a6", "#ce9eff", "#ffda70", "#ff96e8"];
   const weights = [42, 28, 17, 9, 4];
+  const gachaRanks = weights.map((weight, index) => ({
+    rank: index + 1, weight, count: characters.filter(character => character.rank === index + 1).length
+  }));
+  const gachaWeight = gachaRanks.reduce((total, {count, weight}) => total + count * weight, 0);
+  const gachaPercent = new Intl.NumberFormat("ja-JP", {style: "percent", maximumFractionDigits: 2});
   const craneRetryLines = {
     miss: [
       "あっ、空振り！ 光る まるを、ぬいぐるみの 真下に あわせよう。",
@@ -87,6 +92,7 @@ const arcade = (() => {
         starter,
         tickets: Number.isSafeInteger(saved.tickets) && saved.tickets >= 0 ? saved.tickets : 1,
         craneTickets: savedCount(saved.craneTickets),
+        ...(saved.craneArmed === true ? {craneArmed: true} : {}),
         gachaQueue: readQueue(saved.gachaQueue, gachaQueueLimit),
         owned,
         copies,
@@ -284,7 +290,7 @@ const arcade = (() => {
     const freeDraws = starterTickets(state);
     const prizes = state.starter.queue.length + state.gachaQueue.length;
     const gachaStatus = freeDraws ? `無料 あと${freeDraws}回` : "クレーン券 1〜3枚つき";
-    const craneStatus = state.pending ? "前の 挑戦の つづき" : prizes ? `クレーン券 ${state.craneTickets}枚` : "れんしゅう 無料";
+    const craneStatus = state.pending || state.craneArmed ? "プレイの つづき" : prizes ? `クレーン券 ${state.craneTickets}枚` : "れんしゅう 無料";
     setPage("play");
     byId("app").innerHTML = `<section class="arcade-panel play-panel">
       <h2>あそびば</h2>
@@ -319,6 +325,17 @@ const arcade = (() => {
         : cabinetFull ? '<p>待っている 景品が いっぱいだよ。クレーンで ねらってみよう。</p><button class="go" onclick="arcade.navigate(\'crane\')">UFOキャッチャーへ</button>'
         : state.tickets ? '<button class="go" onclick="arcade.drawPrize()">ガチャを まわす <small>ガチャ券 1枚</small></button>'
         : '<p class="empty-note">クイズを さいごまで あそんで ガチャ券を もらおう。</p><button class="go" onclick="arcade.navigate(\'home\')">クイズへ</button>'}
+      <details class="gacha-rates" open>
+        <summary>レア度と 出現率</summary>
+        <table>
+          <thead><tr><th scope="col">レア度</th><th scope="col">キャラ数</th><th scope="col">ランク合計</th><th scope="col">1体あたり</th></tr></thead>
+          <tbody>${[...gachaRanks].reverse().map(({rank, count, weight}) => `<tr>
+            <th scope="row">${stars({rank})}</th><td>${count}体</td>
+            <td>${gachaPercent.format(count * weight / gachaWeight)}</td><td>${gachaPercent.format(weight / gachaWeight)}</td>
+          </tr>`).join("")}</tbody>
+        </table>
+        <p>1回ごとの 出現率。持っている キャラも 出るよ。</p>
+      </details>
     </section>`;
   }
 
@@ -330,7 +347,7 @@ const arcade = (() => {
     update(save => {
       const free = starterTickets(save) > 0;
       if (!free && (!save.tickets || save.gachaQueue.length >= gachaQueueLimit)) return;
-      let roll = Math.random() * characters.reduce((total, character) => total + weights[character.rank - 1], 0);
+      let roll = Math.random() * gachaWeight;
       prize = characters.find(character => (roll -= weights[character.rank - 1]) < 0) || characters.at(-1);
       const occupied = [...save.starter.queue, ...save.gachaQueue.slice(0, visibleGachaCount(save))];
       if (free && save.pending) occupied.push(save.pending);
@@ -357,38 +374,62 @@ const arcade = (() => {
     const hintRoll = Math.random();
     const [prismatic, bright] = prize.rank >= 4 ? [.86, .99] : prize.rank >= 2 ? [.065, .80] : [.025, .23];
     const hint = hintRoll < prismatic ? "prismatic" : hintRoll < bright ? "bright" : "soft";
-    byId("app").innerHTML = `<section class="arcade-panel reveal-panel capsule-tease" data-hint="${hint}">
+    byId("app").innerHTML = `<section class="arcade-panel reveal-panel capsule-tease" data-hint="${hint}" data-phase="waiting">
       <h2>カプセルが でたよ！</h2>
-      <div class="capsule-stage" aria-hidden="true"><span class="capsule closed-capsule"></span></div>
+      <div class="capsule-stage" aria-hidden="true"><span class="capsule closed-capsule"><i></i><i></i></span></div>
       <p id="capsule-status" role="status">なにが 入ってるかな…</p>
     </section>`;
     focusApp();
-    await wait(quick ? 110 : 520);
-    document.querySelector(".capsule-tease").classList.add("is-glowing");
-    byId("capsule-status").textContent = {
+    const tease = document.querySelector(".capsule-tease");
+    const status = byId("capsule-status");
+    await wait(quick ? 90 : 600);
+    tease.classList.add("is-glowing");
+    tease.dataset.phase = "glow";
+    status.textContent = {
       soft: "カプセルの すきまが 光った…",
       bright: "青むらさきの 光が もれてきた…",
       prismatic: "いろんな 色の 光が かさなった…"
     }[hint];
     arcadeAudio.play("hint-" + hint);
-    await wait(quick ? 180 : hint === "prismatic" ? 1600 : 1150);
-    busy = false;
+    await wait(quick ? 100 : hint === "prismatic" ? 1250 : 880);
+    tease.dataset.phase = "hush";
+    status.textContent = "あれ？ 光が 消えた…";
+    await wait(quick ? 90 : 580);
+    tease.dataset.phase = "charge";
+    status.textContent = "もうすぐ 開くよ…！";
+    arcadeAudio.play("gacha-charge");
+    await wait(quick ? 90 : 750);
+    tease.dataset.phase = "open";
+    status.textContent = "カプセル オープン！";
+    arcadeAudio.play("gacha-open");
+    await wait(quick ? 50 : 370);
     setPage("reveal");
+    const jackpot = craneReward === 3;
     byId("app").innerHTML = `<section class="arcade-panel reveal-panel rank-${prize.rank}" style="--rank-color:${rankColors[prize.rank - 1]}">
       <h2>カプセル オープン！</h2>
       <div class="reveal-art"><span class="capsule opened" aria-hidden="true"></span>${art(prize)}</div>
       ${stars(prize)}<h3>${prize.name}</h3>
       ${ownershipBadge(prize.id)}
       <p>${starterDraw ? `クレーン台に ならべたよ！ ${starterDraw} / ${starterLimit}` : "クレーン台に とうじょう！"}</p>
-      ${starterDraw ? "" : `<p class="crane-pass${craneReward === 3 ? " bonus" : ""}">${craneReward === 3 ? "大当たり！ " : "✦ "}クレーン券 <strong>${craneReward}枚</strong></p>`}
+      ${starterDraw ? "" : jackpot ? `<div class="jackpot-slot" role="status"><div class="crane-pass bonus" hidden>
+        <span class="jackpot-tickets" aria-hidden="true"><i></i><i></i><i></i></span>
+        <strong>大当たり！</strong><span>クレーン券 <b>3枚</b></span>
+      </div></div>` : `<p class="crane-pass">✦ クレーン券 <strong>${craneReward}枚</strong></p>`}
       ${companionLine("いっしょに とりに いこう！", "cheer")}
       ${starterDraw ? `<button class="go" onclick="arcade.openStarter()">クレーン台を みる <span aria-hidden="true">›</span></button>`
-        : '<button class="go" onclick="arcade.navigate(\'crane\')">クレーン券で あそぶ <span aria-hidden="true">›</span></button>'}
+        : `<button class="go" ${jackpot ? "disabled" : ""} onclick="arcade.navigate('crane')">UFOキャッチャーへ <span aria-hidden="true">›</span></button>`}
     </section>`;
     const notes = [440, 550, 660, 770, 990].slice(0, prize.rank);
     notes.forEach((note, index) => setTimeout(() => beep(note, .14), index * 85));
-    arcadeAudio.voiceLine("capsule", "だれが でたかな？");
     focusApp();
+    if (jackpot) {
+      await wait(quick ? 80 : 760);
+      document.querySelector(".jackpot-slot .bonus").hidden = false;
+      byId("app").querySelector(".go").disabled = false;
+      arcadeAudio.play("gacha-jackpot");
+    }
+    arcadeAudio.voiceLine("capsule", "だれが でたかな？");
+    busy = false;
   }
 
   function ownershipBadge(id) {
@@ -473,7 +514,7 @@ const arcade = (() => {
   function exchangeCraneTicket() {
     if (busy || page !== "crane" || practiceToys) return;
     update(save => {
-      if (save.pending || save.craneTickets || !save.tickets || !ticketedFloor(save).length) return;
+      if (save.pending || save.craneArmed || save.craneTickets || !save.tickets || !ticketedFloor(save).length) return;
       save.tickets--;
       save.craneTickets++;
     });
@@ -495,6 +536,14 @@ const arcade = (() => {
       <button class="go" onclick="arcade.navigate('gacha')">ガチャへ</button>
       ${practiceEntry}
     </section>`;
+  }
+
+  function startTicketedCrane() {
+    if (busy || page !== "crane") return;
+    const dialog = byId("crane-ticket-confirm");
+    if (!dialog || dialog.open) return;
+    dialog.returnValue = "";
+    dialog.showModal();
   }
 
   function startPractice(reset = true) {
@@ -539,6 +588,7 @@ const arcade = (() => {
     const queue = practiceToys || queuedCraneToys(state);
     if (!practicing && !pending && !queue.length) return openCrane();
     const ticketed = !practicing && !pending;
+    const needsTicket = ticketed && !state.craneArmed;
     const waiting = state.gachaQueue.length - visibleGachaCount(state);
     setPage("crane");
     if (!keepAim) craneAim = {x: 50, z: 50};
@@ -555,18 +605,27 @@ const arcade = (() => {
         </div>
       </div>
       <div class="crane-controls">
-        <button id="crane-stick" class="crane-stick" type="button" aria-label="クレーンの スティック" aria-describedby="crane-stick-help">
+        <button id="crane-stick" class="crane-stick" type="button" aria-label="クレーンの スティック" aria-describedby="crane-stick-help" ${needsTicket ? "disabled" : ""}>
           <span class="stick-base" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span class="stick-shaft" aria-hidden="true"></span><span class="stick-knob" aria-hidden="true"></span>
         </button>
-        <button id="crane-drop" class="crane-drop" type="button" aria-label="アームを おろす" aria-describedby="crane-stick-help" onclick="arcade.drop()" ${ticketed && !state.craneTickets ? "disabled" : ""}>
+        <button id="crane-drop" class="crane-drop" type="button" aria-label="アームを おろす" aria-describedby="crane-stick-help" onclick="arcade.drop()" ${needsTicket ? "disabled" : ""}>
           <span class="drop-socket" aria-hidden="true"><span class="drop-cap"></span></span>
         </button>
       </div>
-      <p id="crane-stick-help" class="crane-stick-help">スティックで いどう。まるい ボタンで キャッチ！<span class="sr-only">矢印キーでも 移動できます。</span>${ticketed ? '<br>アーム 1回で クレーン券 1枚。' : pending && !practicing ? '<br>前からの 挑戦は 追加0枚。' : ""}</p>
-      <p id="crane-message" class="crane-message" aria-live="polite">${message || "光る まるを ぬいぐるみの 下へ。ねらいが 合うと 緑に 光るよ。"}</p>
+      ${ticketed && state.craneArmed ? '<p class="crane-active-play">プレイ中 · アーム あと1回</p>' : ""}
+      ${needsTicket && state.craneTickets ? `<button class="go" type="button" onclick="arcade.startTicketedCrane()">クレーン券を 使う</button>
+        <dialog id="crane-ticket-confirm" aria-labelledby="crane-ticket-heading">
+          <form method="dialog">
+            <h3 id="crane-ticket-heading">クレーン券を 1枚 使う？</h3>
+            <p>つかむ ボタンは 1回 おせるよ。<br>使うと 残り ${state.craneTickets - 1}枚。</p>
+            <div><button class="secondary" value="cancel" autofocus>やめる</button><button class="go" value="use">1枚 使う</button></div>
+          </form>
+        </dialog>` : ""}
+      <p id="crane-stick-help" class="crane-stick-help">${needsTicket ? "クレーン券を 使うと アームを うごかせるよ。" : 'スティックで いどう。まるい ボタンで キャッチ！<span class="sr-only">矢印キーでも 移動できます。</span>'}${pending && !practicing ? '<br>前からの 挑戦は 追加0枚。' : ""}</p>
+      <p id="crane-message" class="crane-message" aria-live="polite">${message || (needsTicket ? "" : "光る まるを ぬいぐるみの 下へ。ねらいが 合うと 緑に 光るよ。")}</p>
       ${ticketed && waiting > 0 ? `<p>台の うしろで 景品 ${waiting}体が 待っているよ。</p>` : ""}
-      ${ticketed && !state.craneTickets ? `<p>クレーン券が なくなったよ。景品は そのまま 残るよ。</p>
+      ${needsTicket && !state.craneTickets ? `<p>クレーン券が なくなったよ。景品は そのまま 残るよ。</p>
         <button class="go" onclick="arcade.navigate('gacha')">ガチャで クレーン券を ゲット</button>
         ${state.tickets ? '<button class="secondary" onclick="arcade.exchangeCraneTicket()">ガチャ券1枚を クレーン券1枚に かえる</button>' : ""}` : ""}
       ${state.companion || practicing ? `<button class="secondary buddy-help" onclick="arcade.coachCrane()">${state.companion ? "あいぼうに きく" : "ねらいの ヒント"}</button>` : ""}
@@ -578,6 +637,17 @@ const arcade = (() => {
     positionChute(document.querySelector(".crane-chute"));
     aim();
     bindStick(byId("crane-stick"));
+    const dialog = byId("crane-ticket-confirm");
+    dialog?.addEventListener("close", () => {
+      if (dialog.returnValue !== "use" || busy || page !== "crane" || !dialog.isConnected) return;
+      update(save => {
+        if (save.pending || save.craneArmed || !save.craneTickets || !ticketedFloor(save).length) return;
+        save.craneTickets--;
+        save.craneArmed = true;
+      });
+      showCrane(state.craneArmed ? "スタート！ ぬいぐるみを ねらってね。" : "", true);
+      byId("crane-stick")?.focus({preventScroll: true});
+    });
   }
 
   // Camera used to render the cabinet in crane.webp. The lens, aspect ratio
@@ -668,6 +738,7 @@ const arcade = (() => {
   }
 
   function moveCrane(dx, dz) {
+    if (byId("crane-stick")?.disabled) return;
     craneAim = {x: clampCrane(craneAim.x + dx), z: clampCrane(craneAim.z + dz)};
     aim();
   }
@@ -857,8 +928,8 @@ const arcade = (() => {
       let spent = false;
       update(save => {
         const renderedToy = ticketedFloor(save)[slot];
-        if (save.pending || !save.craneTickets || !sameToy(renderedToy, target) || renderedToy.misses !== target.misses) return;
-        save.craneTickets--;
+        if (save.pending || !save.craneArmed || !sameToy(renderedToy, target) || renderedToy.misses !== target.misses) return;
+        delete save.craneArmed;
         spent = true;
       });
       if (!spent) return showCrane("クレーン台を 見直したよ。", true);
@@ -1141,7 +1212,7 @@ const arcade = (() => {
 
   return {recordState: () => readState(state), canChangeRecord: () => !busy,
     setPage, navigate, homeIntro, roundGuests, speaker, react, finishQuiz, ticketBonusGoal, ticketTopGoal, rewardCompanion, coachCrane,
-    drawPrize, startPractice, drop, exchangeCraneTicket,
+    drawPrize, startPractice, drop, exchangeCraneTicket, startTicketedCrane,
     openCharacter, equip, showActions,
     openStarter: () => { if (!busy && page === "reveal") { showStarter(true); focusApp(); } }};
 })();

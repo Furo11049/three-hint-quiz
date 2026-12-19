@@ -125,7 +125,7 @@ const quizRecordCode = (() => {
     const gachaQueue = game.gachaQueue || [];
     const craneTickets = game.craneTickets || 0;
     const hasCraneRecord = craneTickets || gachaQueue.length || game.starter.queue.some(toy => toy.misses);
-    bytes.push(game.starter.drawn | (game.starter.unlocked ? 8 : 0) | (hasCraneRecord ? 16 : 0));
+    bytes.push(game.starter.drawn | (game.starter.unlocked ? 8 : 0) | (hasCraneRecord ? 16 : 0) | (game.craneArmed ? 32 : 0));
     if (flags & 1) {
       uint(maskFor(game.owned));
       bytes.push(game.companion === null ? 0 : toyIndex(game.companion) + 1);
@@ -224,7 +224,7 @@ const quizRecordCode = (() => {
     const flags = byte();
     const tickets = uint();
     const starterInfo = byte();
-    if (starterInfo > 29 || (starterInfo & 7) > 5) throw new Error("Invalid starter record");
+    if (starterInfo > 61 || (starterInfo & 7) > 5) throw new Error("Invalid starter record");
     const owned = flags & 1 ? idsFor(uint()) : [];
     const selected = flags & 1 ? byte() : 0;
     const copies = Object.fromEntries(owned.map(id => [id, 1]));
@@ -256,6 +256,7 @@ const quizRecordCode = (() => {
         soundVolume: number(0, 100), voiceVolume: number(0, 100), musicVolume: number(0, 100)};
     }
     const game = {tickets, owned, copies, watched, companion: selected ? roster[selected - 1] : null, starter, pending, ...stats};
+    if (starterInfo & 32) game.craneArmed = true;
     if (starterInfo & 16) {
       game.craneTickets = uint();
       const waiting = uint();

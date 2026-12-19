@@ -166,6 +166,7 @@
         game.watched.some(id => !game.owned.includes(id)) ||
         (game.pending !== null && !(validPrize(game.pending) && count(game.pending.misses))) ||
         ("craneTickets" in game && !count(game.craneTickets)) ||
+        ("craneArmed" in game && game.craneArmed !== true) ||
         ("gachaQueue" in game && (!Array.isArray(game.gachaQueue) || game.gachaQueue.length > 30 || !game.gachaQueue.every(validPrize)))) return false;
     const starter = game.starter;
     return object(starter) && count(starter.drawn) && starter.drawn <= 5 &&
