@@ -381,7 +381,7 @@ const arcade = (() => {
   function cabinetToys(queue, active = -1) {
     return queue.map((prize, slot) => {
       const character = roster.get(prize.id);
-      return `<div class="prize-toy set-prize ${slot === active ? "starter-selected" : ""}" data-slot="${slot}"
+      return `<div class="prize-toy set-prize ${slot === active ? "starter-selected" : ""}" data-slot="${slot}" data-character="${prize.id}" data-x="${prize.x}" data-z="${prize.z}"
         style="--toy-tilt:${prize.tilt || 0}deg">${art(character)}</div>`;
     }).join("");
   }
@@ -474,9 +474,18 @@ const arcade = (() => {
     focusApp();
   }
 
-  function nearestPracticeToy() {
-    return practiceToys.reduce((nearest, toy) => {
-      const distance = Math.hypot(toy.x - craneAim.x, toy.z - craneAim.z);
+  function queuedCraneToys(save) {
+    return save.starter.unlocked ? save.starter.queue : [];
+  }
+
+  const craneDistance = toy => Math.hypot(craneAim.x - toy.x, craneAim.z - toy.z);
+  const craneAssist = toy => Math.min(13, (toy.misses || 0) * 3);
+  const sameToy = (a, b) => a && b && a.id === b.id && a.x === b.x && a.z === b.z && a.tilt === b.tilt;
+
+  function aimedToy() {
+    const toys = practiceToys || [state.pending, ...queuedCraneToys(state)];
+    return toys.reduce((nearest, toy) => {
+      const distance = craneDistance(toy);
       return distance < nearest.distance ? {toy,distance} : nearest;
     }, {toy: null, distance: Infinity}).toy;
   }
@@ -485,19 +494,18 @@ const arcade = (() => {
     const practicing = Boolean(practiceToys);
     const target = state.pending;
     if (!practicing && !target) return showPlay();
-    const prize = !practicing ? roster.get(target.id) : null;
-    const queue = practiceToys || state.starter.queue;
+    const queue = practiceToys || queuedCraneToys(state);
     setPage("crane");
     if (!keepAim) craneAim = {x: 50, z: 50};
     byId("app").innerHTML = `<section class="arcade-panel play-panel crane-panel">
       <h2>${practicing ? "クレーンの れんしゅう" : "UFOキャッチャー"}</h2>
-      <div class="target-name">${practicing ? 'どの ぬいぐるみも ねらえるよ <span class="practice-badge">チケット 0まい</span>' : `${prize.name} ${stars(prize)} ${ownershipBadge(prize.id)}`}</div>
+      <div class="target-name" id="crane-target-name">${practicing ? 'どの ぬいぐるみも ねらえるよ <span class="practice-badge">チケット 0まい</span>' : ""}</div>
       <div class="crane-cabinet" id="cabinet" ${practicing ? "data-practice" : `data-prize="${target.id}" data-target-x="${target.x}" data-target-z="${target.z}"`} aria-hidden="true">
         <div class="crane-glass">
           <span class="crane-chute"></span>
           ${cabinetToys(queue)}
           ${craneMechanism()}
-          ${practicing ? "" : `<div id="prize-toy" class="prize-toy" style="--toy-tilt:${target.tilt || 0}deg">${art(prize)}</div>`}
+          ${practicing ? "" : `<div id="prize-toy" class="prize-toy" style="--toy-tilt:${target.tilt || 0}deg">${art(roster.get(target.id))}</div>`}
           <div id="aim-marker" class="aim-marker"></div>
         </div>
       </div>
@@ -511,7 +519,7 @@ const arcade = (() => {
         </button>
       </div>
       <p id="crane-stick-help" class="crane-stick-help">スティックで いどう。まるい ボタンで キャッチ！<span class="sr-only">矢印キーでも 移動できます。</span></p>
-      <p id="crane-message" class="crane-message" aria-live="polite">${message || "光る まるを ぬいぐるみの 下に あわせよう。"}</p>
+      <p id="crane-message" class="crane-message" aria-live="polite">${message || "光る まるを ぬいぐるみの 下へ。ねらいが 合うと 緑に 光るよ。"}</p>
       ${state.companion || practicing ? `<button class="secondary buddy-help" onclick="arcade.coachCrane()">${state.companion ? "あいぼうに きく" : "ねらいの ヒント"}</button>` : ""}
       <div id="crane-companion">${companionLine("まんなかを ねらおう！")}</div>
       ${practicing ? leavePractice : practiceEntry}
@@ -592,8 +600,22 @@ const arcade = (() => {
 
   function aim() {
     const {x, z} = craneAim;
-    point(byId("aim-marker"), x, z);
+    const marker = byId("aim-marker");
+    const nearest = aimedToy();
+    const distance = craneDistance(nearest);
+    const assist = craneAssist(nearest);
+    marker.classList.toggle("on-target", distance <= 9 + assist);
+    point(marker, x, z);
     pointLift(byId("crane-lift"), x, z);
+    if (!practiceToys) showCraneTarget(distance <= 23 + assist ? nearest : state.pending);
+  }
+
+  function showCraneTarget(target) {
+    const label = byId("crane-target-name");
+    if (label.dataset.character === target.id) return;
+    label.dataset.character = target.id;
+    const character = roster.get(target.id);
+    label.innerHTML = `${character.name} ${stars(character)} ${ownershipBadge(character.id)}`;
   }
 
   function moveCrane(dx, dz) {
@@ -673,7 +695,7 @@ const arcade = (() => {
 
   function coachCrane() {
     if (busy || page !== "crane" || (!practiceToys && !state.companion)) return;
-    const target = practiceToys ? nearestPracticeToy() : state.pending;
+    const target = aimedToy();
     if (!target) return;
     const dx = target.x - craneAim.x;
     const dz = target.z - craneAim.z;
@@ -686,22 +708,23 @@ const arcade = (() => {
     byId("crane-message").textContent = message;
   }
 
-  function carryToy(toy, claw) {
-    const item = toy.getBoundingClientRect();
+  function carryToy(toy, claw, glass) {
+    const floor = glass.getBoundingClientRect();
     const grip = claw.getBoundingClientRect();
+    const layout = getComputedStyle(toy);
+    // Reparent the floor anchor, keeping the same layout width and transform.
+    const left = floor.left + parseFloat(layout.left) - grip.left;
+    const top = floor.top + parseFloat(layout.top) - grip.top;
+    const width = layout.width;
     toy.classList.add("carried");
     toy.style.removeProperty("z-index");
-    Object.assign(toy.style, {
-      left: `${item.left - grip.left}px`,
-      top: `${item.top - grip.top}px`,
-      width: `${item.width}px`
-    });
+    Object.assign(toy.style, {left: `${left}px`, top: `${top}px`, width});
     claw.append(toy);
   }
 
   function craneOutcome(aim, target, neighbors) {
     const distance = Math.hypot(aim.x - target.x, aim.z - target.z);
-    const assist = Math.min(13, target.misses * 3);
+    const assist = craneAssist(target);
     if (distance <= 9 + assist) return "catch";
     if (distance > 23 + assist) return "miss";
     const alongWall = aim.x < 10 || aim.x > 90 || aim.z < 8 || aim.z > 93;
@@ -733,25 +756,33 @@ const arcade = (() => {
     if (busy || page !== "crane") return;
     state = readState(state);
     const practicing = Boolean(practiceToys);
-    const target = practicing ? nearestPracticeToy() : state.pending;
+    const pending = state.pending;
     const cabinet = byId("cabinet");
     const rendered = cabinet.dataset;
-    if (!target || (!practicing && (target.id !== rendered.prize ||
-        target.x !== Number(rendered.targetX) || target.z !== Number(rendered.targetZ)))) {
+    if (!practicing && (!pending || pending.id !== rendered.prize ||
+        pending.x !== Number(rendered.targetX) || pending.z !== Number(rendered.targetZ))) {
       showPlay();
       focusApp();
       return;
     }
+    const queue = practiceToys || queuedCraneToys(state);
+    const target = aimedToy();
     const button = byId("crane-drop");
     const glass = cabinet.querySelector(".crane-glass");
     const lift = byId("crane-lift");
     const claw = lift.querySelector(".crane-claw");
     const chute = cabinet.querySelector(".crane-chute");
     const feedback = byId("crane-message");
-    const slot = practicing ? practiceToys.indexOf(target) : -1;
-    const toy = practicing ? glass.querySelector(`.set-prize[data-slot="${slot}"]`) : byId("prize-toy");
+    const slot = queue.indexOf(target);
+    const toy = slot >= 0 ? glass.querySelector(`.set-prize[data-slot="${slot}"]`) : byId("prize-toy");
+    if (!toy || (slot >= 0 && (toy.dataset.character !== target.id ||
+        Number(toy.dataset.x) !== target.x || Number(toy.dataset.z) !== target.z))) {
+      showCrane("景品の 位置が 変わったよ。もう一度 ねらってね。", true);
+      return;
+    }
     const start = craneAim;
-    const outcome = craneOutcome(start, target, practiceToys || state.starter.queue);
+    const neighbors = practicing ? queue : [pending, ...queue];
+    const outcome = craneOutcome(start, target, neighbors);
     const caught = outcome === "catch";
     const slipping = outcome === "lift-slip" || outcome === "balance-slip";
     const lowerHeight = outcome === "blocked" ? blockedHeight : grabbedHeight;
@@ -782,7 +813,7 @@ const arcade = (() => {
       await wait(lowerTime);
       cabinet.classList.add("grip");
       arcadeAudio.play("grip");
-      if (caught || slipping) carryToy(toy, claw);
+      if (caught || slipping) carryToy(toy, claw, glass);
       await wait(gripTime);
       cabinet.style.setProperty("--crane-motion", liftTime + "ms");
       if (slipping) pointLift(lift, start.x, start.z, {raisedHeight: raiseHeight});
@@ -856,19 +887,23 @@ const arcade = (() => {
         }
       } else {
         update(save => {
-          if (save.pending?.id === target.id
-            && save.pending.x === target.x && save.pending.z === target.z
-            && save.pending.misses === target.misses) {
-            if (caught) {
-              if (!save.owned.includes(target.id)) save.owned.push(target.id);
-              save.copies[target.id] = (save.copies[target.id] || 0) + 1;
-              if (save.pending.misses === 0) save.firstGrabs++;
-              save.pending = null;
-              registered = true;
-            } else {
-              Object.assign(save.pending, destination);
-              save.pending.misses++;
-            }
+          if (!sameToy(save.pending, pending) || save.pending.misses !== pending.misses ||
+              (slot >= 0 && !sameToy(queuedCraneToys(save)[slot], target))) return;
+          if (slot >= 0 && outcome !== "miss") {
+            // Keep the original prize on the floor if the player grabs a different one.
+            const {id, x, z, tilt} = save.pending;
+            save.starter.queue[slot] = {id, x, z, tilt};
+            save.pending = {...target, misses: 0};
+          }
+          if (caught) {
+            if (!save.owned.includes(target.id)) save.owned.push(target.id);
+            save.copies[target.id] = (save.copies[target.id] || 0) + 1;
+            if (save.pending.misses === 0) save.firstGrabs++;
+            save.pending = null;
+            registered = true;
+          } else if (slot < 0 || outcome !== "miss") {
+            Object.assign(save.pending, destination);
+            save.pending.misses++;
           }
         });
       }
@@ -899,7 +934,7 @@ const arcade = (() => {
         arcadeAudio.voiceLine("catch", "つかまえた！");
       }
       focusApp();
-    } else if (!caught && (practicing || state.pending?.id === target.id)) {
+    } else if (!caught && (practicing || state.pending)) {
       const lines = craneRetryLines[outcome];
       const choices = lines.map((_, index) => index).filter(index => index !== lastCraneRetry.get(outcome));
       const index = choices[Math.floor(Math.random() * choices.length)];
