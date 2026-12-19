@@ -217,6 +217,28 @@ const arcade = (() => {
     </aside>`;
   }
 
+  function machineWithBuddy(scene, message = "", coach = false) {
+    const companion = roster.get(state.companion);
+    if (!companion) return scene;
+    return `<div class="machine-with-buddy">
+      <div class="machine-scene">${scene}</div>
+      <aside class="machine-buddy" style="--character-color:${companion.color}" aria-label="あいぼう ${companion.name}">
+        <div class="machine-buddy-speech" role="status"><p id="machine-buddy-line" ${message ? "" : "hidden"}>${message}</p></div>
+        <div class="machine-buddy-figure">${art(companion)}</div>
+        <strong class="machine-buddy-name">${companion.name}</strong>
+        ${coach ? '<button class="secondary buddy-help" type="button" aria-label="あいぼうに きく" onclick="arcade.coachCrane()">ヒント</button>' : ""}
+      </aside>
+    </div>`;
+  }
+
+  function speakMachineBuddy(message) {
+    const bubble = byId("machine-buddy-line");
+    if (!bubble) return false;
+    bubble.textContent = message;
+    bubble.hidden = false;
+    return true;
+  }
+
   function rewardCompanion(tickets, perfect) {
     return companionLine(
       `${perfect ? "まんてん！ " : ""}ガチャ券を ${tickets}枚 ゲットしたよ！`,
@@ -319,13 +341,12 @@ const arcade = (() => {
     const complete = state.owned.length === characters.length;
     byId("app").innerHTML = `<section class="arcade-panel play-panel">
       <h2>${freeDraws ? "はじめての 無料ガチャ" : "ガチャ"}</h2>
-      <div class="gacha-machine" aria-hidden="true">
+      ${machineWithBuddy(`<div class="gacha-machine" aria-hidden="true">
         <img src="arcade-art/gacha.webp" width="540" height="540" alt="">
         <span class="gacha-knob"></span><span class="capsule gacha-dispense"></span>
-      </div>
+      </div>`)}
       <p>${freeDraws ? "でた キャラを クレーン台に ならべるよ。" : "キャラの 景品と、クレーン券が ランダムで 1〜3枚 出るよ。"}</p>
       ${!freeDraws && complete ? '<p>30体 コンプリート！</p>' : ""}
-      ${companionLine("どの キャラが でるか たのしみ！")}
       ${freeDraws ? `<button class="go" onclick="arcade.drawPrize()">無料ガチャを まわす <small>のこり ${freeDraws}回</small></button>`
         : cabinetFull ? '<p>待っている 景品が いっぱいだよ。クレーンで ねらってみよう。</p><button class="go" onclick="arcade.navigate(\'crane\')">UFOキャッチャーへ</button>'
         : state.tickets ? '<button class="go" onclick="arcade.drawPrize()">ガチャを まわす <small>ガチャ券 1枚</small></button>'
@@ -379,6 +400,7 @@ const arcade = (() => {
     const button = byId("app").querySelector(".go");
     button.disabled = true;
     document.querySelector(".gacha-machine").classList.add("spinning");
+    speakMachineBuddy("いいのが でますように！");
     const quick = reduced.matches;
     arcadeAudio.play("capsule");
     await wait(quick ? 90 : 740);
@@ -388,8 +410,8 @@ const arcade = (() => {
     const hint = hintRoll < prismatic ? "prismatic" : hintRoll < bright ? "bright" : "soft";
     byId("app").innerHTML = `<section class="arcade-panel reveal-panel capsule-tease" data-hint="${hint}" data-phase="waiting">
       <h2>カプセルが でたよ！</h2>
-      <div class="capsule-stage" aria-hidden="true"><span class="capsule closed-capsule"><i></i><i></i></span></div>
-      <p id="capsule-status" role="status">なにが 入ってるかな…</p>
+      ${machineWithBuddy(`<div class="capsule-stage" aria-hidden="true"><span class="capsule closed-capsule"><i></i><i></i></span></div>
+        <p id="capsule-status" role="status">なにが 入ってるかな…</p>`, "どの キャラかな？")}
     </section>`;
     focusApp();
     const tease = document.querySelector(".capsule-tease");
@@ -402,6 +424,7 @@ const arcade = (() => {
       bright: "青むらさきの 光が もれてきた…",
       prismatic: "いろんな 色の 光が かさなった…"
     }[hint];
+    speakMachineBuddy("わっ、光った！");
     arcadeAudio.play("hint-" + hint);
     await wait(quick ? 100 : hint === "prismatic" ? 1250 : 880);
     tease.dataset.phase = "hush";
@@ -421,7 +444,7 @@ const arcade = (() => {
     const canDrawAgain = freeAgain || (state.tickets > 0 && state.gachaQueue.length < gachaQueueLimit);
     byId("app").innerHTML = `<section class="arcade-panel reveal-panel rank-${prize.rank}" style="--rank-color:${rankColors[prize.rank - 1]}">
       <h2>カプセル オープン！</h2>
-      <div class="reveal-art"><span class="capsule opened" aria-hidden="true"></span>${art(prize)}</div>
+      ${machineWithBuddy(`<div class="reveal-art"><span class="capsule opened" aria-hidden="true"></span>${art(prize)}</div>`, "いっしょに とりに いこう！")}
       ${stars(prize)}<h3>${prize.name}</h3>
       ${ownershipBadge(prize.id)}
       <p>${starterDraw ? `クレーン台に ならべたよ！ ${starterDraw} / ${starterLimit}` : "クレーン台に とうじょう！"}</p>
@@ -429,7 +452,6 @@ const arcade = (() => {
         <span class="jackpot-tickets" aria-hidden="true"><i></i><i></i><i></i></span>
         <strong>大当たり！</strong><span>クレーン券 <b>3枚</b></span>
       </div></div>` : `<p class="crane-pass">✦ クレーン券 <strong>${craneReward}枚</strong></p>`}
-      ${companionLine("いっしょに とりに いこう！", "cheer")}
       ${starterDraw ? `<button class="go" onclick="arcade.openStarter()">クレーン台を みる <span aria-hidden="true">›</span></button>`
         : `<button class="go" ${jackpot ? "disabled" : ""} onclick="arcade.navigate('crane')">UFOキャッチャーへ <span aria-hidden="true">›</span></button>`}
       <button class="secondary" ${jackpot ? "disabled" : ""} onclick="${canDrawAgain ? `arcade.drawPrize(${freeAgain ? 0 : 1})` : "arcade.navigate('gacha')"}">もう一回 ガチャ${canDrawAgain ? ` <small>${freeAgain ? "無料" : "ガチャ券 1枚"}</small>` : ""}</button>
@@ -440,6 +462,7 @@ const arcade = (() => {
     if (jackpot) {
       await wait(quick ? 80 : 760);
       document.querySelector(".jackpot-slot .bonus").hidden = false;
+      speakMachineBuddy("やったー！ 3枚だよ！");
       byId("app").querySelectorAll(".reveal-panel button").forEach(control => { control.disabled = false; });
       arcadeAudio.play("gacha-jackpot");
     }
@@ -507,12 +530,12 @@ const arcade = (() => {
     byId("app").innerHTML = `<section class="arcade-panel play-panel">
       <h2>UFOキャッチャー</h2>
       <p class="starter-progress">${finished ? "クレーン台の 景品：" + starter.queue.length + "体" : "ならんだ 景品 " + starter.drawn + " / " + starterLimit}</p>
-      <div class="crane-cabinet starter-cabinet" aria-label="ぬいぐるみが 前後左右に ならんだ クレーン台">
+      ${machineWithBuddy(`<div class="crane-cabinet starter-cabinet" aria-label="ぬいぐるみが 前後左右に ならんだ クレーン台">
         <div class="crane-glass">
           ${craneMechanism()}
           ${cabinetToys(starter.queue)}
         </div>
-      </div>
+      </div>`, animateArrival ? "台に ならんだね！" : "")}
       ${!finished ? '<p>アームは まだ おやすみ。のこりの 無料ガチャを まわそう。</p><button class="go" onclick="arcade.navigate(\'gacha\')">無料ガチャへ</button>'
       : '<p>🔒 クイズを さいごまで あそぶと、この 景品を ねらえるよ。</p><button class="go" onclick="arcade.navigate(\'home\')">クイズへ</button>'}
       ${practiceEntry}
@@ -610,7 +633,7 @@ const arcade = (() => {
     byId("app").innerHTML = `<section class="arcade-panel play-panel crane-panel">
       <h2>${practicing ? "クレーンの れんしゅう" : "UFOキャッチャー"}</h2>
       <div class="target-name" id="crane-target-name">${practicing ? 'どの ぬいぐるみも ねらえるよ <span class="practice-badge">クレーン券 0枚</span>' : ""}</div>
-      <div class="crane-cabinet" id="cabinet" ${practicing ? "data-practice" : pending ? `data-prize="${pending.id}" data-target-x="${pending.x}" data-target-z="${pending.z}"` : "data-ticketed"} aria-hidden="true">
+      ${machineWithBuddy(`<div class="crane-cabinet" id="cabinet" ${practicing ? "data-practice" : pending ? `data-prize="${pending.id}" data-target-x="${pending.x}" data-target-z="${pending.z}"` : "data-ticketed"} aria-hidden="true">
         <div class="crane-glass">
           <span class="crane-chute"></span>
           ${cabinetToys(queue)}
@@ -618,7 +641,7 @@ const arcade = (() => {
           ${!practicing && pending ? `<div id="prize-toy" class="prize-toy" style="--toy-tilt:${pending.tilt || 0}deg">${art(roster.get(pending.id))}</div>` : ""}
           <div id="aim-marker" class="aim-marker"></div>
         </div>
-      </div>
+      </div>`, retry ? "おしかったね！" : needsTicket ? "" : "がんばれ〜！", true)}
       <div class="crane-controls">
         <button id="crane-stick" class="crane-stick" type="button" aria-label="クレーンの スティック" aria-describedby="crane-stick-help" ${needsTicket ? "disabled" : ""}>
           <span class="stick-base" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -643,8 +666,7 @@ const arcade = (() => {
       ${needsTicket && !state.craneTickets ? `<p>クレーン券が なくなったよ。景品は そのまま 残るよ。</p>
         <button class="go" onclick="arcade.navigate('gacha')">ガチャで クレーン券を ゲット</button>
         ${state.tickets ? '<button class="secondary" onclick="arcade.exchangeCraneTicket()">ガチャ券1枚を クレーン券1枚に かえる</button>' : ""}` : ""}
-      ${state.companion || practicing ? `<button class="secondary buddy-help" onclick="arcade.coachCrane()">${state.companion ? "あいぼうに きく" : "ねらいの ヒント"}</button>` : ""}
-      <div id="crane-companion">${companionLine("まんなかを ねらおう！")}</div>
+      ${!state.companion && practicing ? '<button class="secondary buddy-help" type="button" onclick="arcade.coachCrane()">ねらいの ヒント</button>' : ""}
       ${practicing ? leavePractice : practiceEntry}
     </section>`;
     if (!practicing && pending) pointToy(byId("prize-toy"), pending.x, pending.z);
@@ -838,8 +860,7 @@ const arcade = (() => {
     const message = Math.hypot(dx, dz) <= 6
       ? "いい いちだよ！ ここで おろしてみよう。"
       : `もうすこし ${Math.abs(dx) >= Math.abs(dz) ? horizontal : depth}に うごかしてみよう。`;
-    byId("crane-companion").innerHTML = companionLine(message, "cheer");
-    byId("crane-message").textContent = message;
+    if (!speakMachineBuddy(message)) byId("crane-message").textContent = message;
   }
 
   function carryToy(toy, claw, glass) {
@@ -974,6 +995,7 @@ const arcade = (() => {
     if (outcome === "blocked") pointLift(lift, start.x, start.z, {loweredHeight: lowerHeight});
     cabinet.dataset.phase = "lower";
     feedback.textContent = "アームが おりるよ…";
+    speakMachineBuddy("つかめるかな…？");
     cabinet.classList.add("dropping");
     arcadeAudio.play("lower", lowerTime / 1000);
     try {
@@ -1087,6 +1109,7 @@ const arcade = (() => {
       }
       if (caught && registered) {
         feedback.textContent = "入った！ ナイス キャッチ！";
+        speakMachineBuddy("やったー！");
         cabinet.classList.add("crane-won");
         [523, 659, 784, 1047].forEach((note, index) => setTimeout(() => beep(note, .16), index * 90));
         await wait(quick ? 65 : 460);
@@ -1101,8 +1124,7 @@ const arcade = (() => {
         setPage("prize");
         const result = target.misses === 0 ? `いっぱつキャッチ ${practiceRun}れんぞく！` : "つかめたよ！";
         byId("app").innerHTML = `<section class="arcade-panel prize-panel"><h2>${result}</h2>
-          <div class="prize-display" style="--character-color:${roster.get(target.id).color}">${art(roster.get(target.id))}</div>
-          ${companionLine("ナイス キャッチ！", "cheer")}
+          ${machineWithBuddy(`<div class="prize-display" style="--character-color:${roster.get(target.id).color}">${art(roster.get(target.id))}</div>`, "ナイス キャッチ！")}
           <p>れんしゅうの ベスト　いっぱつキャッチ ${state.practiceStreak}れんぞく</p>
           <p>ずかんの キャラは 本番の クレーンで あつめよう。</p>
           <button class="go" onclick="arcade.startPractice(false)">${practiceToys.length ? "つづけて れんしゅう" : "ぬいぐるみを ならべなおす"}</button>
@@ -1131,10 +1153,9 @@ const arcade = (() => {
     setPage("prize");
     byId("app").innerHTML = `<section class="arcade-panel prize-panel">
       <h2>ゲット！</h2>
-      <div class="prize-display" style="--character-color:${character.color}">${effect(character, character.rank - 1)}</div>
+      ${machineWithBuddy(`<div class="prize-display" style="--character-color:${character.color}">${effect(character, character.rank - 1)}</div>`, "つかまえたね！")}
       ${stars(character)}<h3>${character.name}</h3>
       <p>${state.copies[character.id] > 1 ? `この キャラは ${state.copies[character.id]}体目！` : "ずかんに とうろくしたよ。"}</p>
-      ${companionLine(state.copies[character.id] > 1 ? "また あえたね！" : "あたらしい なかまが ふえたね！", "cheer")}
       <button class="go" onclick="arcade.navigate('crane')">もう一回 クレーン</button>
       <button class="secondary" onclick="arcade.equip('${character.id}', true)">あいぼうに する</button>
       <button class="secondary" onclick="arcade.openCharacter('${character.id}')">ずかんで みる</button>

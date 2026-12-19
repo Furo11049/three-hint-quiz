@@ -217,6 +217,67 @@ h2, h3, p { margin: 0; }
 .play-panel, .prize-panel, .reveal-panel, .character-panel { text-align: center; }
 .play-panel h2, .prize-panel h2, .reveal-panel h2 { color: var(--cyan); }
 .play-panel p, .prize-panel p, .reveal-panel p, .character-panel p { margin: 9px 0; color: var(--muted); font-size: .88rem; }
+.machine-with-buddy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(78px, 27%, 135px);
+  align-items: end;
+  gap: clamp(7px, 2%, 12px);
+  container-type: inline-size;
+}
+.machine-scene { min-width: 0; }
+.machine-with-buddy .gacha-machine { width: min(100%, 325px); }
+.machine-with-buddy .crane-glass { --toy-size: clamp(46px, 20cqw, 102px); }
+.machine-with-buddy .crane-claw { width: clamp(43px, 15cqw, 77px); }
+.machine-with-buddy .aim-marker { width: clamp(31px, 8cqw, 43px); height: clamp(14px, 3.5cqw, 19px); }
+.machine-with-buddy .aim-marker::after { line-height: clamp(10px, 2.75cqw, 14px); }
+.machine-buddy { min-width: 0; display: grid; justify-items: stretch; gap: 4px; padding-bottom: 4px; }
+.machine-buddy-speech { position: relative; z-index: 1; }
+.machine-buddy-speech p {
+  position: relative;
+  margin: 0 0 6px;
+  padding: 5px 4px;
+  border: 1px solid #9cf4ff;
+  border-radius: 10px;
+  color: #142646;
+  background: linear-gradient(#fff 14%, #e2f6ff);
+  box-shadow: 0 2px 6px #0005, 0 0 10px #43e6ff45;
+  font-size: clamp(.69rem, 2.8vw, .86rem);
+  font-weight: 850;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.machine-buddy-speech p::after {
+  content: "";
+  position: absolute;
+  left: 49%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  border: solid #9cf4ff;
+  border-width: 0 1px 1px 0;
+  background: #e2f6ff;
+}
+.machine-buddy-figure { position: relative; isolation: isolate; }
+.machine-buddy-figure::before {
+  content: "";
+  position: absolute;
+  inset: auto 5% 4%;
+  z-index: -1;
+  height: 17%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #071023 15%, transparent 74%);
+}
+.machine-buddy-figure img { width: 104%; margin-inline: -2%; filter: drop-shadow(0 5px 3px #070c21) drop-shadow(0 0 7px var(--character-color)); }
+.machine-buddy-name {
+  color: #ebfbff;
+  font-size: clamp(.62rem, 2.6vw, .78rem);
+  line-height: 1.22;
+  text-shadow: 0 2px 3px #070d24;
+  overflow-wrap: anywhere;
+}
+.machine-buddy .buddy-help { width: 100%; margin: 0; padding-inline: 2px; font-size: .75rem; }
+.machine-with-buddy .prize-display .mascot-art { max-width: 100%; }
 .play-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 13px; }
 .play-choice {
   display: grid;
@@ -1066,7 +1127,7 @@ dialog::backdrop { background: #030617dc; }
 }
 .crane-stick:disabled { opacity: .75; }
 .crane-stick-help { margin: 9px 0 0; font-size: .78rem; text-align: center; }
-.crane-panel .buddy-help { width: auto; margin: 0 auto 3px; }
+.crane-panel > .buddy-help { width: auto; margin: 0 auto 3px; }
 .crane-panel .crane-message { min-height: 1lh; }
 .practice-entry { min-height: 44px; }
 .practice-entry small, .practice-badge {
