@@ -34,18 +34,19 @@ const arcadeAudio = (() => {
     voiceSource = null;
   }
 
-  function oscillator(context, time, duration, from, to, volume, type = "triangle") {
+  function oscillator(context, time, duration, from, to, volume, type = "triangle", sustain = false) {
     const source = context.createOscillator();
     source.type = type;
     source.frequency.setValueAtTime(from, time);
     source.frequency.exponentialRampToValueAtTime(to, time + duration);
-    envelope(context, source, time, duration, volume);
+    envelope(context, source, time, duration, volume, source, 0, sustain);
   }
 
-  function envelope(context, source, time, duration, volume, output = source, offset = 0) {
+  function envelope(context, source, time, duration, volume, output, offset, sustain = false) {
     const gain = context.createGain();
     gain.gain.setValueAtTime(.0001, time);
     gain.gain.exponentialRampToValueAtTime(volume, time + Math.min(.012, duration / 3));
+    if (sustain) gain.gain.setValueAtTime(volume, time + duration - Math.min(.085, duration / 3));
     gain.gain.exponentialRampToValueAtTime(.0001, time + duration);
     output.connect(gain);
     gain.connect(soundOutput(context));
@@ -53,7 +54,7 @@ const arcadeAudio = (() => {
     source.stop(time + duration);
   }
 
-  function texture(context, time, duration, frequency, volume, bandwidth = 1) {
+  function texture(context, time, duration, frequency, volume, bandwidth = 1, sustain = false) {
     if (!noise) {
       noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
       const data = noise.getChannelData(0);
@@ -61,12 +62,13 @@ const arcadeAudio = (() => {
     }
     const source = context.createBufferSource();
     source.buffer = noise;
+    source.loop = sustain;
     const filter = context.createBiquadFilter();
     filter.type = "bandpass";
     filter.frequency.value = frequency;
     filter.Q.value = bandwidth;
     source.connect(filter);
-    envelope(context, source, time, duration, volume, filter, Math.random() * .55);
+    envelope(context, source, time, duration, volume, filter, Math.random() * .55, sustain);
   }
 
   function click(context, time, pitch, volume) {
@@ -74,7 +76,7 @@ const arcadeAudio = (() => {
     oscillator(context, time, .07, pitch / 3, pitch / 4, volume * .34, "sine");
   }
 
-  function play(cue) {
+  function play(cue, duration = .37) {
     if (!snd || !soundVolume) return;
     const context = actx();
     if (!context || context.state === "closed") return;
@@ -91,12 +93,19 @@ const arcadeAudio = (() => {
       texture(context, now, .105, 330, .24, .6);
       oscillator(context, now, .17, 128, 55, .14, "sine");
       click(context, now + .07, 1020, .065);
+    } else if (cue.startsWith("hint-")) {
+      const pitches = {
+        "hint-soft": [620],
+        "hint-bright": [622, 740],
+        "hint-prismatic": [622, 831, 932, 1109]
+      }[cue];
+      pitches.forEach((pitch, index) => oscillator(context, now + index * .16, .24, pitch, pitch, .045, "sine"));
     } else {
       const pitch = cue === "lower" ? 122 : cue === "lift" ? 165 : 148;
-      oscillator(context, now, .37, pitch, pitch * 1.18, .068, "sawtooth");
-      oscillator(context, now, .36, pitch * .52, pitch * .56, .035, "sine");
-      texture(context, now, .37, 725, .10, .7);
-      click(context, now + .34, 1830, .08);
+      oscillator(context, now, duration, pitch, pitch * 1.025, .044, "sawtooth", true);
+      oscillator(context, now, duration, pitch * .52, pitch * .52, .025, "sine", true);
+      texture(context, now, duration, 725, .057, .7, true);
+      click(context, now + Math.max(0, duration - .04), 1830, .08);
     }
   }
 

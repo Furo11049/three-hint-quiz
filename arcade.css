@@ -246,6 +246,71 @@ h2, h3, p { margin: 0; }
   border: 1px solid #d1faff;
   box-shadow: inset -4px -5px 10px #1424529c, 0 7px 9px #0d133688;
 }
+.capsule-tease { --hint-light: #86e7ff; }
+.capsule-tease[data-hint="bright"] { --hint-light: #ac8dff; }
+.capsule-tease[data-hint="prismatic"] { --hint-light: #ffda7d; }
+.capsule-stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: min(100%, 275px);
+  height: 210px;
+  margin: 13px auto;
+  background: radial-gradient(ellipse, #294579 0, transparent 70%);
+}
+.capsule-stage::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  z-index: -1;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(ellipse, var(--hint-light), transparent 67%);
+  transition: opacity .42s linear;
+}
+.is-glowing .capsule-stage::before { opacity: .43; }
+.is-glowing[data-hint="bright"] .capsule-stage::before { opacity: .63; }
+.is-glowing[data-hint="prismatic"] .capsule-stage::before {
+  opacity: .78;
+  background: conic-gradient(from 27deg, transparent, #7fdeff88 21%, #f482e48c 42%, #fff0a5dd 62%, #a194f584 81%, transparent);
+  mask-image: radial-gradient(ellipse, #000 5%, #0008 36%, transparent 70%);
+}
+.closed-capsule {
+  position: relative;
+  width: 115px;
+  transform: rotate(-13deg);
+  background:
+    radial-gradient(ellipse at 34% 19%, #fff 1% 4%, #d3fbffc2 9%, transparent 30%),
+    linear-gradient(#7ebce9 4%, #2a5a96 41%, #c9e5fb 47%, #11234b 49% 51%, #4871af 55%, #203c77 79%, #102045);
+  box-shadow: inset -9px -10px 16px #071631a0, 0 13px 14px #050c27b3;
+}
+.closed-capsule::after {
+  position: absolute;
+  content: "";
+  inset: 48% 4% auto;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--hint-light);
+  box-shadow: 0 0 11px 3px var(--hint-light);
+  opacity: 0;
+}
+.is-glowing .closed-capsule { animation: capsule-tension .64s ease-in-out both; }
+.is-glowing .closed-capsule::after { animation: capsule-seam .66s .16s ease-out both; }
+.capsule-tease[data-hint="prismatic"] .closed-capsule::after {
+  background: linear-gradient(90deg, #80edff, #e6b9ff 29%, #fff5a3 60%, #f7b5ec);
+  box-shadow: -5px 0 12px #60d9fbd6, 5px 0 12px #ffb3cbb3;
+}
+@keyframes capsule-tension {
+  22% { transform: rotate(-3deg) translateY(-2px); }
+  45% { transform: rotate(-18deg); }
+  67% { transform: rotate(-9deg) translateY(-1px); }
+  to { transform: rotate(-13deg); }
+}
+@keyframes capsule-seam {
+  36% { opacity: 1; }
+  to { opacity: .7; }
+}
 .reveal-art {
   position: relative; display: grid; place-items: center; width: min(100%, 275px); height: 210px; margin: 13px auto;
   background: radial-gradient(ellipse, color-mix(in srgb, var(--rank-color), transparent 46%), transparent 67%);
@@ -261,11 +326,11 @@ h2, h3, p { margin: 0; }
   position: relative;
   width: min(100%, 460px);
   margin: 5px auto 0;
-  padding: 4px;
+  padding: 4px 4px 2px;
   border: 1px solid #b6f7ff;
   border-radius: 15px;
   background: linear-gradient(135deg, #ffd2f6, #7cefff 14%, #315fbb 34%, #fd8ef1 58%, #4ddfff 83%, #a1edff);
-  box-shadow: 0 0 0 2px #14517b, 0 0 0 4px #0b1129, -4px 0 15px 2px #20ddffbd, 4px 0 15px 2px #ed59e691, 0 7px 0 3px #050717;
+  box-shadow: 0 0 0 2px #14517b, 0 0 0 4px #0b1129, -4px 0 15px 2px #20ddffbd, 4px 0 15px 2px #ed59e691, 0 3px 0 2px #050717;
 }
 .crane-cabinet::after {
   position: absolute;
@@ -281,10 +346,10 @@ h2, h3, p { margin: 0; }
   --toy-size: clamp(65px, 23vw, 111px);
   position: relative;
   isolation: isolate;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 20 / 21;
   overflow: hidden;
   border-radius: 11px;
-  background: #0b2c66 url("arcade-art/crane.webp?v=4") center / 100% 100% no-repeat;
+  background: #0b2c66 url("arcade-art/crane.webp?v=5") center / 100% 100% no-repeat;
   box-shadow: inset 0 0 0 1px #001030, inset 0 0 17px #020a2b;
 }
 .crane-glass::after {
@@ -297,7 +362,7 @@ h2, h3, p { margin: 0; }
   background: linear-gradient(166deg, #f0fbff14, transparent 28% 78%, #b5dfff12);
 }
 /* The opening is modeled in the deck artwork; this box marks its landing area. */
-.crane-chute { position: absolute; inset: 78% 66.9% 11.4% 15%; pointer-events: none; }
+.crane-chute { position: absolute; pointer-events: none; }
 .prize-toy, .aim-marker { position: absolute; left: var(--x); top: var(--y); }
 .prize-toy {
   z-index: 2;
@@ -390,16 +455,21 @@ h2, h3, p { margin: 0; }
   transition: background-position .15s steps(6, end);
 }
 .grip .claw-model { background-position: 100% 50%; }
+.slipping .claw-model { background-position: 66.6667% 50%; }
 .crane-lift .carried { z-index: 107; }
 .crane-cabinet:is(.dropping, .grip, .to-chute) .crane-claw {
-  transition: left .43s cubic-bezier(.28,.02,.52,1), top .43s cubic-bezier(.28,.02,.52,1);
+  transition: left var(--crane-motion) linear, top var(--crane-motion) linear;
 }
 .crane-cabinet:is(.dropping, .grip, .to-chute) .crane-cable::before,
 .crane-cabinet:is(.dropping, .grip, .to-chute) .crane-cable::after {
-  transition: clip-path .43s cubic-bezier(.28,.02,.52,1);
+  transition: clip-path var(--crane-motion) linear;
 }
 .crane-cabinet:is(.dropping, .grip, .to-chute) .claw-model {
-  transition: background-position .15s steps(6, end), transform .43s cubic-bezier(.28,.02,.52,1);
+  transition: background-position .15s steps(6, end), transform var(--crane-motion) linear;
+}
+.crane-won::after { animation: crane-catch-light .46s ease-out; }
+@keyframes crane-catch-light {
+  0%, 40% { border-color: #fff2ad; box-shadow: inset 0 0 19px #ffd44e, 0 0 14px #ffd44e; }
 }
 .crane-message { min-height: 2lh; display: grid; align-items: center; }
 .prize-display, .character-display { position: relative; min-height: 184px; display: grid; place-items: center; background: radial-gradient(ellipse, color-mix(in srgb, var(--character-color), transparent 56%), transparent 66%); }
