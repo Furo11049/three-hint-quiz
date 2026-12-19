@@ -479,10 +479,6 @@ h2, h3, p { margin: 0; }
   border-radius: 50%;
   box-shadow: 0 0 9px #ffeb67, inset 0 0 7px #ffeb67;
 }
-.aim-marker.on-target {
-  border-color: #a6ffd4;
-  box-shadow: 0 0 11px #65ffbd, inset 0 0 7px #65ffbd;
-}
 .aim-marker::after {
   content: "+";
   position: absolute;
