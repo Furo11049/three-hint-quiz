@@ -77,9 +77,10 @@
   </div>
 </dialog>
 <script src="characters.js"></script>
-<script src="arcade-audio.js?v=4"></script>
+<script src="arcade-audio.js?v=5"></script>
 <script src="arcade.js?v=18"></script>
 <script src="quiz-questions.js?v=2"></script>
+<script src="quiz-voice.js?v=1"></script>
 <script src="quiz-language.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -88,38 +89,95 @@ const LN={1:"1・2ねん",3:"3・4ねん",5:"5・6ねん"};
 const RECORDS_KEY="3hq-ordered-scores";
 let TOT=10,LV=3,GS=GN.map((_,index)=>index),HD=0,B={};
 let qs,qi,score,shown,choicesShown,picked,done,ch,guests,roundComplete,ac,soundBus,streak=0,ms=new Set(),seen=[];
+let primedContext;
 let snd=true, vo=true, soundVolume=1, voiceVolume=1, music=false, musicVolume=.25;
 try{seen=JSON.parse(localStorage.getItem("3hqseen")||"[]")}catch(e){}
 const MX=n=>n*3+Math.max(0,n-2),sid=x=>LV+"|"+x.genre+"|"+x.label;
 try{B=JSON.parse(localStorage.getItem(RECORDS_KEY)||"{}")}catch(e){}
 const bk=()=>LV+"|"+GS.join("")+"|"+HD;
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function actx(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=="running")ac.resume()}catch(e){}return ac}
+function actx(){
+  try{
+    if(!ac||ac.state==="closed"){
+      const Context=window.AudioContext||window.webkitAudioContext;
+      if(!Context)return null;
+      ac=new Context();
+      soundBus=null;
+    }
+    if(ac.state!=="running")ac.resume().catch(()=>{});
+  }catch(e){}
+  return ac;
+}
 function soundOutput(context){
   if(!soundBus){soundBus=context.createGain();soundBus.connect(context.destination)}
   soundBus.gain.value=snd?soundVolume:0;
   return soundBus;
 }
 function beep(f,d){if(!snd||!soundVolume)return;const c=actx();if(!c)return;try{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+(d||.18));o.connect(g);g.connect(soundOutput(c));o.start(t);o.stop(t+(d||.18)+.02)}catch(e){}}
-document.addEventListener("pointerdown",()=>actx(),{once:true});
-document.addEventListener("pointerdown",arcadeAudio.activateMusic,{once:true});
-document.addEventListener("keydown",arcadeAudio.activateMusic,{once:true});
+function primeGameAudio(event){
+  if(!event.isTrusted)return;
+  const context=actx();
+  if(context&&primedContext!==context){
+    try{
+      const source=context.createBufferSource();
+      source.buffer=context.createBuffer(1,1,context.sampleRate);
+      source.connect(context.destination);
+      source.start();
+      primedContext=context;
+    }catch(e){}
+  }
+  arcadeAudio.activateMusic();
+}
+for(const type of ["pointerup","click","keydown"]){
+  document.addEventListener(type,primeGameAudio,{capture:true});
+}
 document.addEventListener("visibilitychange",arcadeAudio.syncMusic);
-let jv=null, speechTimer;
+let jv=null, currentSpeech=null;
 const hasNarration=Boolean(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=="undefined");
+const hasQuizVoice=typeof Audio==="function"&&typeof quizVoice!=="undefined";
+const canReadQuiz=()=>vo&&voiceVolume>0&&(hasQuizVoice||hasNarration);
 function pickVoice(){try{const voices=speechSynthesis.getVoices().filter(v=>/^ja/i.test(v.lang));jv=voices.find(v=>/kyoko|haruka|ayumi|nanami/i.test(v.name))||voices[0]||null}catch(e){}}
 if(window.speechSynthesis){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
-function stopSpeech(){clearTimeout(speechTimer);arcadeAudio.stopVoice();if(hasNarration)speechSynthesis.cancel()}
-function say(t){if(!vo||!voiceVolume||!hasNarration)return;try{stopSpeech();speechTimer=setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";if(jv)u.voice=jv;u.rate=.94;u.pitch=1.16;u.volume=.86*voiceVolume;speechSynthesis.resume();speechSynthesis.speak(u)},80)}catch(e){}}
+function stopSpeech(){
+  arcadeAudio.stopVoice();
+  currentSpeech=null;
+  if(hasNarration&&(speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel();
+}
+function say(text){
+  if(!vo||!voiceVolume||!hasNarration)return;
+  try{
+    stopSpeech();
+    if(!jv)pickVoice();
+    const utterance=new SpeechSynthesisUtterance(text);
+    utterance.lang="ja-JP";
+    if(jv)utterance.voice=jv;
+    utterance.rate=.94;
+    utterance.pitch=1.16;
+    utterance.volume=.86*voiceVolume;
+    const finished=()=>{if(currentSpeech===utterance)currentSpeech=null};
+    utterance.onend=finished;
+    utterance.onerror=finished;
+    currentSpeech=utterance;
+    if(speechSynthesis.paused)speechSynthesis.resume();
+    speechSynthesis.speak(utterance);
+  }catch(e){currentSpeech=null}
+}
+function readQuizVoice(question,slot,fallback){
+  const clip=hasQuizVoice?quizVoice[question.label]?.[slot]:null;
+  if(clip)arcadeAudio.voiceLine("quiz/"+clip,fallback);
+  else say(fallback);
+}
 function clueText(question,index){
   return index===2&&!HD?question.normalClue:question.clues[index];
 }
-function readHint(index){
+function readHint(index,questionNumber=""){
   if(document.body.dataset.screen!=="quiz"||index<0||index>=shown)return;
-  say("ヒント"+(index+1)+"。"+clueText(qs[qi],index));
+  const question=qs[qi];
+  const slot=index===2&&HD?3:index;
+  readQuizVoice(question,slot,questionNumber+"ヒント"+(index+1)+"。"+clueText(question,index));
 }
 function refreshHintAudio(){
-  const available=vo&&voiceVolume>0&&hasNarration;
+  const available=canReadQuiz();
   document.querySelectorAll(".hint-read").forEach(card=>{card.disabled=!available});
   const instruction=$("hint-read-instruction");
   if(instruction)instruction.hidden=!available;
@@ -157,11 +215,11 @@ function nextQ(){
   const others=shuf(question.other).slice(0,3-close.length);
   ch=shuf([question.label,...close,...others]);
   draw("");
-  say("もんだい"+(qi+1)+"。ヒント1。"+clueText(question,0));
+  readHint(0,"もんだい"+(qi+1)+"。");
 }
 function hintCard(question,index,extraClass=""){
   const text=spellQuizClue(clueText(question,index),LV);
-  return `<button class="h hint-read ${extraClass}" onclick="readHint(${index})" ${vo&&voiceVolume>0&&hasNarration?"":"disabled"}>
+  return `<button class="h hint-read ${extraClass}" onclick="readHint(${index})" ${canReadQuiz()?"":"disabled"}>
     <i>ヒント${index+1}</i><span>${text}</span>
     <i class="hint-sound"><span aria-hidden="true">♪</span><span class="sr-only">よむ</span></i>
   </button>`;
@@ -186,7 +244,7 @@ function draw(message){
   markup+='</div><div class="quiz-controls">';
   if(!choicesShown){
     const action=shown<3?"ヒント"+(shown+1)+"を ひらく":"4たくを みる";
-    markup+=`<p class="pt" aria-live="polite"><span class="hint-lamps" aria-hidden="true">${[1,2,3].map(step=>`<i class="${step<=shown?"lit":""}"></i>`).join("")}</span> ヒント <b>${shown} / 3</b><span id="hint-read-instruction" ${vo&&voiceVolume>0&&hasNarration?"":"hidden"}> · カードを おすと よめるよ</span></p>
+    markup+=`<p class="pt" aria-live="polite"><span class="hint-lamps" aria-hidden="true">${[1,2,3].map(step=>`<i class="${step<=shown?"lit":""}"></i>`).join("")}</span> ヒント <b>${shown} / 3</b><span id="hint-read-instruction" ${canReadQuiz()?"":"hidden"}> · カードを おすと よめるよ</span></p>
       <button class="more" onclick="more()">${action} <span aria-hidden="true">▶</span></button>`;
   }else{
     markup+=`<div class="ch${done?"":" active-choices"}">`;
@@ -223,17 +281,16 @@ function pick(index){
     streak++;
     const bonus=streak>=3?1:0;
     score+=3+bonus;
-    beep(660);
-    setTimeout(()=>beep(880),140);
     draw(`🎉 せいかい！ +3てん${bonus?`　🔥${streak}れんぞく！ +1`:""}`);
+    arcadeAudio.answerSound(true);
     arcade.react(guests[qi]);
     arcadeAudio.voiceLine(qi%2?"correct-pop":"correct","せいかい！");
   }else{
     streak=0;
     ms.add(question);
-    beep(180,.25);
+    arcadeAudio.answerSound(false);
     draw(`こたえは「${displayName(question.label)}」でした`);
-    say("こたえは、"+displayName(question.label)+"、でした");
+    readQuizVoice(question,4,"こたえは、"+displayName(question.label)+"、でした");
   }
   document.querySelector(".quiz-cabinet .go").focus({preventScroll:true});
 }

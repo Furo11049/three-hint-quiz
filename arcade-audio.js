@@ -5,6 +5,7 @@ const arcadeAudio = (() => {
   let musicActivated = false;
 
   function activateMusic() {
+    if (musicActivated && (!music || (musicAudio && !musicAudio.paused))) return;
     musicActivated = true;
     syncMusic();
   }
@@ -19,11 +20,15 @@ const arcadeAudio = (() => {
     if (!musicAudio) {
       musicAudio = new Audio("arcade-audio/arcade-bgm.mp3");
       musicAudio.loop = true;
-      if (context) {
-        const source = context.createMediaElementSource(musicAudio);
-        musicBus = context.createGain();
-        source.connect(musicBus);
-        musicBus.connect(context.destination);
+      if (context?.state === "running") {
+        try {
+          const source = context.createMediaElementSource(musicAudio);
+          musicBus = context.createGain();
+          source.connect(musicBus);
+          musicBus.connect(context.destination);
+        } catch {
+          musicBus = null;
+        }
       }
     }
     const level = musicVolume * .46;
@@ -37,19 +42,48 @@ const arcadeAudio = (() => {
     stopSpeech();
     voiceAudio = new Audio(`arcade-audio/${name}.mp3`);
     const context = actx();
-    if (context) {
-      if (!voiceBus) {
-        voiceBus = context.createGain();
-        voiceBus.connect(context.destination);
+    if (context?.state === "running") {
+      try {
+        if (!voiceBus) {
+          voiceBus = context.createGain();
+          voiceBus.connect(context.destination);
+        }
+        voiceSource = context.createMediaElementSource(voiceAudio);
+        voiceSource.connect(voiceBus);
+      } catch {
+        voiceSource?.disconnect();
+        voiceSource = null;
       }
-      voiceSource = context.createMediaElementSource(voiceAudio);
-      voiceSource.connect(voiceBus);
     }
     applyVoiceVolume();
     const clip = voiceAudio;
-    clip.play().catch(() => {
+    function tryNarration() {
       if (voiceAudio === clip && fallback) say(fallback);
-    });
+    }
+    clip.addEventListener("error", tryNarration, {once: true});
+    clip.play().catch(tryNarration);
+  }
+
+  function answerSound(correct) {
+    if (!snd || !soundVolume) return;
+    const clip = new Audio(`arcade-audio/answer-${correct ? "correct" : "incorrect"}.mp3`);
+    clip.volume = .65 * soundVolume;
+    const context = actx();
+    if (context?.state === "running") {
+      try {
+        const source = context.createMediaElementSource(clip);
+        const gain = context.createGain();
+        gain.gain.value = .65;
+        source.connect(gain);
+        gain.connect(soundOutput(context));
+        clip.volume = 1;
+        clip.addEventListener("ended", () => {
+          source.disconnect();
+          gain.disconnect();
+        }, {once: true});
+      } catch {}
+    }
+    clip.play().catch(() => beep(correct ? 660 : 180, .18));
   }
 
   function applyVoiceVolume() {
@@ -139,5 +173,5 @@ const arcadeAudio = (() => {
     }
   }
 
-  return {play, voiceLine, stopVoice, applyVoiceVolume, activateMusic, syncMusic};
+  return {play, voiceLine, answerSound, stopVoice, applyVoiceVolume, activateMusic, syncMusic};
 })();
