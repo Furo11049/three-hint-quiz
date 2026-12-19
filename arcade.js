@@ -80,6 +80,13 @@ const arcade = (() => {
     return Array.isArray(queue) ? queue.map(readPrize).filter(Boolean).slice(0, limit) : [];
   }
 
+  function unlockStarter(save) {
+    // Quiz rewards count even when the quiz was finished before the last free draw.
+    const hasPlayedForPrizes = save.tickets || save.craneTickets || save.craneArmed ||
+      save.gachaQueue.length || save.pending || save.owned.length;
+    if (save.starter.drawn === starterLimit && hasPlayedForPrizes) save.starter.unlocked = true;
+  }
+
   function readState(fallback) {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -93,7 +100,7 @@ const arcade = (() => {
         unlocked: Boolean(saved.starter.unlocked),
         queue: readQueue(saved.starter.queue, starterLimit)
       } : newStarter();
-      return {
+      const record = {
         starter,
         tickets: Number.isSafeInteger(saved.tickets) && saved.tickets >= 0 ? saved.tickets : 1,
         craneTickets: savedCount(saved.craneTickets),
@@ -110,6 +117,8 @@ const arcade = (() => {
         firstGrabs: savedCount(saved.firstGrabs),
         practiceStreak: savedCount(saved.practiceStreak)
       };
+      unlockStarter(record);
+      return record;
     } catch {
       return fallback;
     }
@@ -118,6 +127,7 @@ const arcade = (() => {
   function update(change) {
     state = readState(state);
     change(state);
+    unlockStarter(state);
     try {
       localStorage.setItem(storageKey, JSON.stringify(state));
     } catch {
@@ -304,7 +314,6 @@ const arcade = (() => {
     update(save => {
       if (level === 5 && hard) save.orderedHardBest = Math.max(save.orderedHardBest, score);
       save.tickets += tickets;
-      if (save.starter?.drawn === starterLimit) save.starter.unlocked = true;
     });
     return tickets;
   }
@@ -317,7 +326,9 @@ const arcade = (() => {
     const freeDraws = starterTickets(state);
     const prizes = state.starter.queue.length + state.gachaQueue.length;
     const gachaStatus = freeDraws ? `無料 あと${freeDraws}回` : "クレーン券 1〜3枚つき";
-    const craneStatus = state.pending || state.craneArmed ? "プレイの つづき" : prizes ? `クレーン券 ${state.craneTickets}枚` : "れんしゅう 無料";
+    const craneStatus = state.pending || state.craneArmed ? "プレイの つづき"
+      : state.starter.queue.length ? `無料ガチャの 景品 ${state.starter.queue.length}体`
+      : prizes ? `クレーン券 ${state.craneTickets}枚` : "れんしゅう 無料";
     setPage("play");
     byId("app").innerHTML = `<section class="arcade-panel play-panel">
       <h2>あそびば</h2>
@@ -529,14 +540,15 @@ const arcade = (() => {
     setPage("starter");
     byId("app").innerHTML = `<section class="arcade-panel play-panel">
       <h2>UFOキャッチャー</h2>
-      <p class="starter-progress">${finished ? "クレーン台の 景品：" + starter.queue.length + "体" : "ならんだ 景品 " + starter.drawn + " / " + starterLimit}</p>
+      <p class="starter-progress">無料ガチャの 景品 ${starter.queue.length}体${finished ? "" : ` / ${starterLimit}体`}</p>
       ${machineWithBuddy(`<div class="crane-cabinet starter-cabinet" aria-label="ぬいぐるみが 前後左右に ならんだ クレーン台">
         <div class="crane-glass">
           ${craneMechanism()}
           ${cabinetToys(starter.queue)}
         </div>
       </div>`, animateArrival ? "台に ならんだね！" : "")}
-      ${!finished ? '<p>アームは まだ おやすみ。のこりの 無料ガチャを まわそう。</p><button class="go" onclick="arcade.navigate(\'gacha\')">無料ガチャへ</button>'
+      ${starter.unlocked ? '<button class="go" onclick="arcade.navigate(\'crane\')">この 景品を ねらう</button>'
+      : !finished ? '<p>アームは まだ おやすみ。のこりの 無料ガチャを まわそう。</p><button class="go" onclick="arcade.navigate(\'gacha\')">無料ガチャへ</button>'
       : '<p>🔒 クイズを さいごまで あそぶと、この 景品を ねらえるよ。</p><button class="go" onclick="arcade.navigate(\'home\')">クイズへ</button>'}
       ${practiceEntry}
     </section>`;
@@ -632,7 +644,8 @@ const arcade = (() => {
     if (!keepAim) craneAim = {x: 50, z: 50};
     byId("app").innerHTML = `<section class="arcade-panel play-panel crane-panel">
       <h2>${practicing ? "クレーンの れんしゅう" : "UFOキャッチャー"}</h2>
-      <div class="target-name" id="crane-target-name">${practicing ? 'どの ぬいぐるみも ねらえるよ <span class="practice-badge">クレーン券 0枚</span>' : ""}</div>
+      <div class="target-name" id="crane-target-name">${practicing ? 'れんしゅう用の ぬいぐるみ <span class="practice-badge">クレーン券 0枚</span>' : ""}</div>
+      ${!practicing && starterFloor(state).length ? `<p class="starter-progress">無料ガチャの 景品 ${starterFloor(state).length}体</p>` : ""}
       ${machineWithBuddy(`<div class="crane-cabinet" id="cabinet" ${practicing ? "data-practice" : pending ? `data-prize="${pending.id}" data-target-x="${pending.x}" data-target-z="${pending.z}"` : "data-ticketed"} aria-hidden="true">
         <div class="crane-glass">
           <span class="crane-chute"></span>
