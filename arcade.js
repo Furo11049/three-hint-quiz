@@ -26,11 +26,13 @@ const arcade = (() => {
     ]
   };
   const lastCraneRetry = new Map();
-  const practiceLayouts = [
+  const craneLayouts = [
     [[12,9], [50,6], [88,12], [16,49], [50,44], [86,49], [39,88], [77,90]],
     [[13,7], [52,12], [89,7], [26,45], [75,49], [34,83], [64,91], [94,86]],
     [[10,12], [46,8], [84,11], [25,46], [63,42], [91,48], [44,89], [83,86]]
   ];
+  const craneSpots = craneLayouts.flat();
+  const craneTilts = [-24, -18, -12, -5, 5, 12, 18, 24];
   const actions = ["jump", "wink", "spin", "stamp", "finale"];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const byId = id => document.getElementById(id);
@@ -291,12 +293,15 @@ const arcade = (() => {
       if (!free && (save.pending || !save.tickets || save.starter.queue.length)) return;
       let roll = Math.random() * characters.reduce((total, character) => total + weights[character.rank - 1], 0);
       prize = characters.find(character => (roll -= weights[character.rank - 1]) < 0) || characters.at(-1);
+      const occupied = [...save.starter.queue];
+      if (save.pending) occupied.push(save.pending);
+      const placed = placeCabinetPrize(prize.id, occupied);
       if (free) {
-        save.starter.queue.push(placeStarterPrize(prize.id, save.starter.queue));
+        save.starter.queue.push(placed);
         starterDraw = ++save.starter.drawn;
       } else {
         save.tickets--;
-        save.pending = newTarget(prize.id);
+        save.pending = {...placed, misses: 0};
       }
     });
     if (!prize) return showPlay();
@@ -351,23 +356,33 @@ const arcade = (() => {
       : '<span class="ownership-badge">✦ はじめて</span>';
   }
 
-  function placeStarterPrize(id, queue) {
-    // Vary both depth and angle while keeping the next toy visible in the pile.
-    const slot = queue.length;
-    const positions = [[29,59], [71,42], [37,20], [76,79], [52,72]];
-    const [x,z] = positions[slot];
+  function cabinetPlacement(id, [x,z], tilt) {
     return {
-      id, x: x + Math.floor(Math.random() * 11) - 5,
-      z: z + Math.floor(Math.random() * 13) - 6,
-      tilt: Math.round(Math.random() * 36 - 18) || (slot % 2 ? 12 : -12)
+      id,
+      x: x + Math.floor(Math.random() * 9) - 4,
+      z: z + Math.floor(Math.random() * 9) - 4,
+      tilt: tilt + Math.floor(Math.random() * 7) - 3
     };
+  }
+
+  function placeCabinetPrize(id, occupied) {
+    const spots = craneSpots.map(spot => ({
+      spot,
+      space: Math.min(Infinity, ...occupied.map(toy => Math.hypot(spot[0] - toy.x, spot[1] - toy.z)))
+    }));
+    const open = spots.filter(candidate => candidate.space >= 28);
+    const choices = open.length ? open : [spots.reduce((best, candidate) =>
+      candidate.space > best.space ? candidate : best)];
+    const {spot} = choices[Math.floor(Math.random() * choices.length)];
+    const tilt = craneTilts[Math.floor(Math.random() * craneTilts.length)];
+    return cabinetPlacement(id, spot, tilt);
   }
 
   function cabinetToys(queue, active = -1) {
     return queue.map((prize, slot) => {
       const character = roster.get(prize.id);
       return `<div class="prize-toy set-prize ${slot === active ? "starter-selected" : ""}" data-slot="${slot}"
-        style="--character-color:${character.color};--toy-tilt:${prize.tilt || 0}deg">${art(character)}</div>`;
+        style="--toy-tilt:${prize.tilt || 0}deg">${art(character)}</div>`;
     }).join("");
   }
 
@@ -436,10 +451,6 @@ const arcade = (() => {
     focusApp();
   }
 
-  function newTarget(id) {
-    return {id, x: 24 + Math.floor(Math.random() * 53), z: 20 + Math.floor(Math.random() * 61), tilt: 0, misses: 0};
-  }
-
   const practiceEntry = '<button class="secondary practice-entry" type="button" onclick="arcade.startPractice()">クレーンの れんしゅう <small>無料</small></button>';
   const leavePractice = '<button class="secondary practice-exit" type="button" onclick="arcade.navigate(\'play\')">あそびばに もどる</button>';
 
@@ -448,15 +459,12 @@ const arcade = (() => {
     state = readState(state);
     if (reset) practiceRun = 0;
     if (reset || !practiceToys?.length) {
-      const layouts = practiceLayouts.filter(layout => layout !== previousPracticeLayout);
+      const layouts = craneLayouts.filter(layout => layout !== previousPracticeLayout);
       const spots = layouts[Math.floor(Math.random() * layouts.length)];
       const picks = shuf(characters.filter(character => !previousPracticeCast.has(character.id)));
-      const tilts = shuf([-24, -18, -12, -5, 5, 12, 18, 24]);
-      practiceToys = spots.map(([x,z], index) => ({
-        id: picks[index].id,
-        x: x + Math.floor(Math.random() * 9) - 4,
-        z: z + Math.floor(Math.random() * 9) - 4,
-        tilt: tilts[index] + Math.floor(Math.random() * 7) - 3,
+      const tilts = shuf(craneTilts);
+      practiceToys = spots.map((spot, index) => ({
+        ...cabinetPlacement(picks[index].id, spot, tilts[index]),
         misses: 0
       }));
       previousPracticeCast = new Set(practiceToys.map(toy => toy.id));
@@ -489,7 +497,7 @@ const arcade = (() => {
           <span class="crane-chute"></span>
           ${cabinetToys(queue)}
           ${craneMechanism()}
-          ${practicing ? "" : `<div id="prize-toy" class="prize-toy" style="--character-color:${prize.color};--toy-tilt:${target.tilt || 0}deg">${art(prize)}</div>`}
+          ${practicing ? "" : `<div id="prize-toy" class="prize-toy" style="--toy-tilt:${target.tilt || 0}deg">${art(prize)}</div>`}
           <div id="aim-marker" class="aim-marker"></div>
         </div>
       </div>

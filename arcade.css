@@ -366,10 +366,10 @@ h2, h3, p { margin: 0; }
 .prize-toy, .aim-marker { position: absolute; left: var(--x); top: var(--y); }
 .prize-toy {
   z-index: 2;
-  width: var(--toy-size);
+  width: calc(var(--toy-size) * .66);
   transform-origin: center bottom;
   transform: translate(-50%, -93%) scale(var(--scale)) rotate(var(--toy-tilt, 0deg));
-  filter: drop-shadow(2px 6px 3px #020721bf) drop-shadow(0 0 3px var(--character-color));
+  filter: drop-shadow(0 5px 3px #041029a6);
 }
 .prize-toy::before {
   content: "";
@@ -987,9 +987,6 @@ dialog::backdrop { background: #030617dc; }
   white-space: nowrap;
 }
 
-.set-prize { width: calc(var(--toy-size) * .85); filter: drop-shadow(0 5px 3px #041029a6); }
-.crane-cabinet[data-practice] .set-prize { width: calc(var(--toy-size) * .66); }
-.starter-cabinet .set-prize { width: var(--toy-size); }
 .set-prize.starter-selected { filter: drop-shadow(0 0 12px #ffe982) drop-shadow(0 5px 4px #0b162f); }
 .starter-choices {
   display: grid;
