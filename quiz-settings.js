@@ -28,22 +28,27 @@
   const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
   const count = value => Number.isSafeInteger(value) && value >= 0;
   const volume = value => Number.isFinite(value) && value >= 0 && value <= 1;
-  const audioSettings = () => ({sound: snd, voice: vo, soundVolume, voiceVolume});
+  const audioSettings = () => ({sound: snd, voice: vo, soundVolume, voiceVolume, music, musicVolume});
   const validAudio = value => object(value) && typeof value.sound === "boolean" &&
-    typeof value.voice === "boolean" && volume(value.soundVolume) && volume(value.voiceVolume);
+    typeof value.voice === "boolean" && volume(value.soundVolume) && volume(value.voiceVolume) &&
+    (!("music" in value || "musicVolume" in value) || (typeof value.music === "boolean" && volume(value.musicVolume)));
 
   function applyAudio(settings, save = false) {
     snd = settings.sound;
     vo = settings.voice;
     soundVolume = settings.soundVolume;
     voiceVolume = settings.voiceVolume;
+    music = settings.music ?? false;
+    musicVolume = settings.musicVolume ?? .25;
     if (ac) soundOutput(ac);
     arcadeAudio.applyVoiceVolume();
+    arcadeAudio.syncMusic();
     if (!vo || voiceVolume === 0) stopSpeech();
     refreshHintAudio();
     for (const [button, input, amount, on, gain, name] of [
       [$("sn"), $("sound-volume"), $("sound-amount"), snd, soundVolume, "おと"],
-      [$("vo"), $("voice-volume"), $("voice-amount"), vo, voiceVolume, "ボイス"]
+      [$("vo"), $("voice-volume"), $("voice-amount"), vo, voiceVolume, "ボイス"],
+      [$("music-toggle"), $("music-volume"), $("music-amount"), music, musicVolume, "BGM"]
     ]) {
       button.textContent = name + (on ? " あり" : " なし");
       button.setAttribute("aria-pressed", String(on));
@@ -74,6 +79,8 @@
   $("sound-volume").onchange = () => beep(660, .12);
   $("voice-volume").oninput = event => applyAudio({...audioSettings(), voiceVolume: event.target.valueAsNumber / 100}, true);
   $("voice-volume").onchange = () => arcadeAudio.voiceLine("hello", "いっしょに あそぼう！");
+  $("music-toggle").onclick = () => applyAudio({...audioSettings(), music: !music}, true);
+  $("music-volume").oninput = event => applyAudio({...audioSettings(), musicVolume: event.target.valueAsNumber / 100}, true);
 
   function checksum(bytes) {
     let hash = 0x811c9dc5;

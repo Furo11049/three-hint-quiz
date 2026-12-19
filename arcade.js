@@ -3,6 +3,34 @@ const arcade = (() => {
   const roster = new Map(characters.map(character => [character.id, character]));
   const rankColors = ["#58cfff", "#73f7a6", "#ce9eff", "#ffda70", "#ff96e8"];
   const weights = [42, 28, 17, 9, 4];
+  const craneRetryLines = {
+    miss: [
+      "あっ、空振り！ 光る まるを、ぬいぐるみの 真下に あわせよう。",
+      "そこは 空っぽだったね。左右と 前後、両方を 見て あわせよう。",
+      "アームが となりに おりちゃった。まるの 位置を 見直してみよう。"
+    ],
+    "lift-slip": [
+      "ういたのに、つるん！ つぎは 真ん中を ねらってみよう。",
+      "あっ、持ち上げた ところで すべった！ 少し 位置を かえてみよう。",
+      "つかめたと 思ったら、するっと ぬけた！ まるを 少し ずらしてみよう。"
+    ],
+    "balance-slip": [
+      "片側だけ ういて、ころん！ つぎは 体の 真ん中を ねらおう。",
+      "ういた とたんに かたむいたね。重そうな ほうを ねらってみよう。",
+      "つかんだ ときに バランスが くずれたね。動いた 場所で ねらい直そう。"
+    ],
+    blocked: [
+      "アームが とちゅうで 止まったね。すきまの ある ほうから ねらおう。",
+      "せまくて、奥まで つかめなかったね。少し 内側に よせてみよう。",
+      "爪を 広げる ばしょが せまかったね。よこの すきまを 見てみよう。"
+    ]
+  };
+  const lastCraneRetry = new Map();
+  const practiceLayouts = [
+    [[12,9], [50,6], [88,12], [16,49], [50,44], [86,49], [39,88], [77,90]],
+    [[13,7], [52,12], [89,7], [26,45], [75,49], [34,83], [64,91], [94,86]],
+    [[10,12], [46,8], [84,11], [25,46], [63,42], [91,48], [44,89], [83,86]]
+  ];
   const actions = ["jump", "wink", "spin", "stamp", "finale"];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const byId = id => document.getElementById(id);
@@ -12,6 +40,8 @@ const arcade = (() => {
   let lastAction = -1;
   let practiceRun = 0;
   let practiceToys = null;
+  let previousPracticeCast = new Set();
+  let previousPracticeLayout;
   let craneAim = {x: 50, z: 50};
   let stickFrame = 0;
   let stickMove = null;
@@ -273,7 +303,10 @@ const arcade = (() => {
     const quick = reduced.matches;
     arcadeAudio.play("capsule");
     await wait(quick ? 90 : 740);
-    const hint = prize.rank >= 4 ? "prismatic" : prize.rank >= 2 ? "bright" : "soft";
+    // The result is already saved. A halo can get stronger or weaker without changing it.
+    const hintRoll = Math.random();
+    const [prismatic, bright] = prize.rank >= 4 ? [.86, .99] : prize.rank >= 2 ? [.065, .80] : [.025, .23];
+    const hint = hintRoll < prismatic ? "prismatic" : hintRoll < bright ? "bright" : "soft";
     byId("app").innerHTML = `<section class="arcade-panel reveal-panel capsule-tease" data-hint="${hint}">
       <h2>カプセルが でたよ！</h2>
       <div class="capsule-stage" aria-hidden="true"><span class="capsule closed-capsule"></span></div>
@@ -411,15 +444,19 @@ const arcade = (() => {
     state = readState(state);
     if (reset) practiceRun = 0;
     if (reset || !practiceToys?.length) {
-      const spots = [[21,23], [48,20], [76,26], [30,46], [55,44], [81,52], [45,76], [73,78]];
-      const picks = shuf(characters);
+      const layouts = practiceLayouts.filter(layout => layout !== previousPracticeLayout);
+      const spots = layouts[Math.floor(Math.random() * layouts.length)];
+      const picks = shuf(characters.filter(character => !previousPracticeCast.has(character.id)));
+      const tilts = shuf([-24, -18, -12, -5, 5, 12, 18, 24]);
       practiceToys = spots.map(([x,z], index) => ({
         id: picks[index].id,
-        x: x + Math.floor(Math.random() * 11) - 5,
-        z: z + Math.floor(Math.random() * 11) - 5,
-        tilt: Math.floor(Math.random() * 35) - 17,
+        x: x + Math.floor(Math.random() * 9) - 4,
+        z: z + Math.floor(Math.random() * 9) - 4,
+        tilt: tilts[index] + Math.floor(Math.random() * 7) - 3,
         misses: 0
       }));
+      previousPracticeCast = new Set(practiceToys.map(toy => toy.id));
+      previousPracticeLayout = spots;
     }
     showCrane();
     focusApp();
@@ -484,6 +521,9 @@ const arcade = (() => {
   const craneLensShift = .155;
   const craneChute = {left: -1.70, right: -.90, near: .29, far: 1.03};
   const craneSpeed = 32;
+  const liftedHeight = 2.94;
+  const grabbedHeight = 1.12;
+  const blockedHeight = 1.86;
 
   function projectCranePosition(across, distanceFromFront, height) {
     const forward = 5.65 + distanceFromFront;
@@ -524,10 +564,10 @@ const arcade = (() => {
     toy.style.zIndex = 2 + Math.round(z);
   }
 
-  function pointLift(lift, x, z) {
+  function pointLift(lift, x, z, {raisedHeight = liftedHeight, loweredHeight = grabbedHeight} = {}) {
     const mount = projectCrane(x, z, 3.77);
-    const raised = projectCrane(x, z, 2.94);
-    const lowered = projectCrane(x, z, 1.12);
+    const raised = projectCrane(x, z, raisedHeight);
+    const lowered = projectCrane(x, z, loweredHeight);
     for (const [name, position] of [["mount",mount], ["raised",raised], ["lowered",lowered]]) {
       lift.style.setProperty(`--${name}-x`, position.x + "%");
       lift.style.setProperty(`--${name}-y`, position.y + "%");
@@ -647,12 +687,16 @@ const arcade = (() => {
     claw.append(toy);
   }
 
-  function craneOutcome(distance, misses) {
-    const assist = Math.min(13, misses * 3);
+  function craneOutcome(aim, target, neighbors) {
+    const distance = Math.hypot(aim.x - target.x, aim.z - target.z);
+    const assist = Math.min(13, target.misses * 3);
+    if (distance <= 9 + assist) return "catch";
     if (distance > 23 + assist) return "miss";
+    const alongWall = aim.x < 10 || aim.x > 90 || aim.z < 8 || aim.z > 93;
+    const nearAnotherToy = neighbors.some(toy => toy !== target && Math.hypot(aim.x - toy.x, aim.z - toy.z) < 17);
+    if (alongWall || nearAnotherToy) return "blocked";
     if (distance > 16 + assist) return "lift-slip";
-    if (distance > 9 + assist) return "travel-slip";
-    return "catch";
+    return "balance-slip";
   }
 
   async function dropToy(toy, glass, destination, duration) {
@@ -695,64 +739,80 @@ const arcade = (() => {
     const slot = practicing ? practiceToys.indexOf(target) : -1;
     const toy = practicing ? glass.querySelector(`.set-prize[data-slot="${slot}"]`) : byId("prize-toy");
     const start = craneAim;
-    const outcome = craneOutcome(Math.hypot(start.x - target.x, start.z - target.z), target.misses);
+    const outcome = craneOutcome(start, target, practiceToys || state.starter.queue);
     const caught = outcome === "catch";
+    const slipping = outcome === "lift-slip" || outcome === "balance-slip";
+    const lowerHeight = outcome === "blocked" ? blockedHeight : grabbedHeight;
+    const raiseHeight = outcome === "lift-slip" ? 1.53 : outcome === "balance-slip" ? 2.27 : liftedHeight;
     const finish = {
       x: 50 + (craneChute.left + craneChute.right) / (2 * .034),
       z: (3.65 - (craneChute.near + craneChute.far) / 2) / .0335
     };
     const quick = reduced.matches;
-    const verticalTime = quick ? 90 : 1480;
+    const verticalDuration = height => quick ? 90 : Math.round(1480 * height / (liftedHeight - grabbedHeight));
+    const lowerTime = verticalDuration(liftedHeight - lowerHeight);
+    const liftTime = verticalDuration(raiseHeight - lowerHeight);
     const gripTime = quick ? 70 : 390;
     const controls = [byId("crane-stick"), button, ...document.querySelectorAll("[data-tab], .buddy-help, .practice-entry, .practice-exit")];
     let destination = {x: target.x, z: target.z};
     let registered = false;
+    stopSpeech();
     resetStick();
     busy = true;
     controls.forEach(control => { control.disabled = true; });
-    cabinet.style.setProperty("--crane-motion", verticalTime + "ms");
+    cabinet.style.setProperty("--crane-motion", lowerTime + "ms");
+    if (outcome === "blocked") pointLift(lift, start.x, start.z, {loweredHeight: lowerHeight});
     cabinet.dataset.phase = "lower";
     feedback.textContent = "アームが おりるよ…";
     cabinet.classList.add("dropping");
-    arcadeAudio.play("lower", verticalTime / 1000);
+    arcadeAudio.play("lower", lowerTime / 1000);
     try {
-      await wait(verticalTime);
+      await wait(lowerTime);
       cabinet.classList.add("grip");
       arcadeAudio.play("grip");
-      if (outcome !== "miss") carryToy(toy, claw);
+      if (caught || slipping) carryToy(toy, claw);
       await wait(gripTime);
+      cabinet.style.setProperty("--crane-motion", liftTime + "ms");
+      if (slipping) pointLift(lift, start.x, start.z, {raisedHeight: raiseHeight});
       cabinet.classList.remove("dropping");
       cabinet.dataset.phase = "lift";
       feedback.textContent = "アームが あがるよ…";
-      arcadeAudio.play("lift", verticalTime / 1000);
-      await wait(verticalTime);
-      if (outcome === "catch" || outcome === "travel-slip") {
-        const progress = caught ? 1 : .72;
-        const x = start.x + (finish.x - start.x) * progress;
-        const z = start.z + (finish.z - start.z) * progress;
-        const travelTime = quick ? 90 : Math.max(120, Math.hypot(x - start.x, z - start.z) / craneSpeed * 1000);
+      arcadeAudio.play("lift", liftTime / 1000);
+      await wait(liftTime);
+      if (caught) {
+        const travelTime = quick ? 90 : Math.max(120, Math.hypot(finish.x - start.x, finish.z - start.z) / craneSpeed * 1000);
         cabinet.style.setProperty("--crane-motion", travelTime + "ms");
         cabinet.classList.add("to-chute");
         cabinet.dataset.phase = "travel";
         feedback.textContent = "取り出し口へ はこんでるよ…";
-        pointLift(lift, x, z);
+        pointLift(lift, finish.x, finish.z);
         arcadeAudio.play("travel", travelTime / 1000);
         await wait(travelTime);
-        destination = {x: Math.max(14, x), z: Math.min(82, z)};
       }
 
       if (caught) {
         cabinet.dataset.phase = "release-ready";
         feedback.textContent = "取り出し口に ついたよ…";
         await wait(quick ? 70 : 410);
-      } else if (outcome !== "miss") {
+      } else if (slipping) {
         cabinet.dataset.phase = "slipping";
         cabinet.classList.add("slipping");
-        feedback.textContent = "あっ、アームが ゆるんだ…！";
+        const offBalance = outcome === "balance-slip";
+        const lean = (start.x < target.x ? 1 : -1) * (offBalance ? 16 : 5);
+        feedback.textContent = offBalance ? "あっ、持ち上げたら かたむいた…！" : "少し ういたけど、アームが ゆるんだ…！";
         await toy.animate(
-          [{rotate: "0deg"}, {rotate: "5deg"}, {rotate: "-7deg"}],
-          {duration: quick ? 60 : 380, easing: "ease-in-out"}
+          [{rotate: "0deg"}, {rotate: lean + "deg"}],
+          {duration: quick ? 60 : 380, easing: "ease-in-out", fill: "forwards"}
         ).finished;
+        if (offBalance) {
+          const dx = target.x - start.x;
+          const dz = target.z - start.z;
+          const roll = 7 / Math.hypot(dx, dz);
+          destination = {
+            x: Math.min(93, Math.max(8, target.x + dx * roll)),
+            z: Math.min(93, Math.max(7, target.z + dz * roll))
+          };
+        }
       }
       cabinet.classList.remove("grip", "slipping");
       cabinet.dataset.phase = outcome;
@@ -765,7 +825,7 @@ const arcade = (() => {
           {translate: `0 ${dropDistance}px`, scale: .81, opacity: 0}
         ], {duration: quick ? 70 : 340, easing: "ease-in", fill: "forwards"}).finished;
         arcadeAudio.play("land");
-      } else if (outcome !== "miss") {
+      } else if (slipping) {
         await dropToy(toy, glass, destination, quick ? 70 : 390);
       }
 
@@ -828,14 +888,13 @@ const arcade = (() => {
       }
       focusApp();
     } else if (!caught && (practicing || state.pending?.id === target.id)) {
-      const messages = {
-        miss: "位置が ずれて、つかめなかった。光る まるを あわせよう。",
-        "lift-slip": "持ち上げたけど、アームが すべって 落ちた！",
-        "travel-slip": "おしい！ 取り出し口まで はこぶ とちゅうで 落ちた！"
-      };
-      showCrane(messages[outcome], true);
+      const lines = craneRetryLines[outcome];
+      const choices = lines.map((_, index) => index).filter(index => index !== lastCraneRetry.get(outcome));
+      const index = choices[Math.floor(Math.random() * choices.length)];
+      lastCraneRetry.set(outcome, index);
+      showCrane(lines[index], true);
       byId("cabinet").dataset.lastOutcome = outcome;
-      arcadeAudio.voiceLine("retry", "おしい！ もういちど！");
+      arcadeAudio.voiceLine(`retry-${outcome}-${index + 1}`, lines[index]);
       byId("crane-stick").focus({preventScroll: true});
     } else {
       showPlay();

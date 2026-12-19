@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#080d21">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%92%A1%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="arcade.css?v=15">
+<link rel="stylesheet" href="arcade.css?v=16">
 </head>
 <body>
 <main>
@@ -41,6 +41,9 @@
         <label for="voice-volume">ボイス・よみあげ</label><output id="voice-amount" for="voice-volume">100%</output>
         <input id="voice-volume" type="range" min="0" max="100" step="5" value="100">
         <button id="vo" type="button" aria-pressed="true">ボイス あり</button>
+        <label for="music-volume">BGM</label><output id="music-amount" for="music-volume">25%</output>
+        <input id="music-volume" type="range" min="0" max="100" step="5" value="25">
+        <button id="music-toggle" type="button" aria-pressed="false">BGM なし</button>
       </div>
     </section>
     <section class="settings-section" aria-labelledby="record-heading">
@@ -74,8 +77,8 @@
   </div>
 </dialog>
 <script src="characters.js"></script>
-<script src="arcade-audio.js?v=3"></script>
-<script src="arcade.js?v=14"></script>
+<script src="arcade-audio.js?v=4"></script>
+<script src="arcade.js?v=15"></script>
 <script src="quiz-questions.js?v=2"></script>
 <script src="quiz-language.js"></script>
 <script>
@@ -85,7 +88,7 @@ const LN={1:"1・2ねん",3:"3・4ねん",5:"5・6ねん"};
 const RECORDS_KEY="3hq-ordered-scores";
 let TOT=10,LV=3,GS=GN.map((_,index)=>index),HD=0,B={};
 let qs,qi,score,shown,choicesShown,picked,done,ch,guests,roundComplete,ac,soundBus,streak=0,ms=new Set(),seen=[];
-let snd=true, vo=true, soundVolume=1, voiceVolume=1;
+let snd=true, vo=true, soundVolume=1, voiceVolume=1, music=false, musicVolume=.25;
 try{seen=JSON.parse(localStorage.getItem("3hqseen")||"[]")}catch(e){}
 const MX=n=>n*3+Math.max(0,n-2),sid=x=>LV+"|"+x.genre+"|"+x.label;
 try{B=JSON.parse(localStorage.getItem(RECORDS_KEY)||"{}")}catch(e){}
@@ -99,6 +102,9 @@ function soundOutput(context){
 }
 function beep(f,d){if(!snd||!soundVolume)return;const c=actx();if(!c)return;try{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+(d||.18));o.connect(g);g.connect(soundOutput(c));o.start(t);o.stop(t+(d||.18)+.02)}catch(e){}}
 document.addEventListener("pointerdown",()=>actx(),{once:true});
+document.addEventListener("pointerdown",arcadeAudio.activateMusic,{once:true});
+document.addEventListener("keydown",arcadeAudio.activateMusic,{once:true});
+document.addEventListener("visibilitychange",arcadeAudio.syncMusic);
 let jv=null, speechTimer;
 const hasNarration=Boolean(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=="undefined");
 function pickVoice(){try{const voices=speechSynthesis.getVoices().filter(v=>/^ja/i.test(v.lang));jv=voices.find(v=>/kyoko|haruka|ayumi|nanami/i.test(v.name))||voices[0]||null}catch(e){}}
@@ -255,6 +261,6 @@ window.scrollTo(0,0);arcadeAudio.voiceLine("result","おつかれさま！");
 if(nb||score>=m*.85){confetti();[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f),i*150))}}
 showTop();
 </script>
-<script src="quiz-settings.js"></script>
+<script src="quiz-settings.js?v=2"></script>
 </body>
 </html>

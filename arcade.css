@@ -927,6 +927,7 @@ dialog::backdrop { background: #030617dc; }
 }
 
 .set-prize { width: calc(var(--toy-size) * .85); filter: drop-shadow(0 5px 3px #041029a6); }
+.crane-cabinet[data-practice] .set-prize { width: calc(var(--toy-size) * .66); }
 .starter-cabinet .set-prize { width: var(--toy-size); }
 .set-prize.starter-selected { filter: drop-shadow(0 0 12px #ffe982) drop-shadow(0 5px 4px #0b162f); }
 .starter-choices {
@@ -999,7 +1000,7 @@ dialog::backdrop { background: #030617dc; }
 .settings-section p, #settings-message { color: var(--muted); font-size: .78rem; }
 .settings-audio { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 7px; }
 .settings-audio label { color: var(--muted); font-size: .82rem; font-weight: 750; }
-.settings-audio label:nth-of-type(2) { margin-top: 4px; }
+.settings-audio label:nth-of-type(n + 2) { margin-top: 4px; }
 .settings-audio output { color: var(--cyan); font-size: .78rem; text-align: end; }
 .settings-audio input { width: 100%; min-width: 0; min-height: 44px; accent-color: var(--cyan); margin: 0; }
 .settings-audio button { padding-inline: 7px; font-size: .75rem; }

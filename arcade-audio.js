@@ -1,6 +1,36 @@
 const arcadeAudio = (() => {
   let noise;
   let voiceAudio, voiceSource, voiceBus;
+  let musicAudio, musicBus;
+  let musicActivated = false;
+
+  function activateMusic() {
+    musicActivated = true;
+    syncMusic();
+  }
+
+  function syncMusic() {
+    if (!musicActivated) return;
+    if (!music || musicVolume === 0 || document.hidden) {
+      musicAudio?.pause();
+      return;
+    }
+    const context = actx();
+    if (!musicAudio) {
+      musicAudio = new Audio("arcade-audio/arcade-bgm.mp3");
+      musicAudio.loop = true;
+      if (context) {
+        const source = context.createMediaElementSource(musicAudio);
+        musicBus = context.createGain();
+        source.connect(musicBus);
+        musicBus.connect(context.destination);
+      }
+    }
+    const level = musicVolume * .46;
+    if (musicBus) musicBus.gain.value = level;
+    else musicAudio.volume = level;
+    if (musicAudio.paused) musicAudio.play().catch(() => {});
+  }
 
   function voiceLine(name, fallback) {
     if (!vo || !voiceVolume) return;
@@ -109,5 +139,5 @@ const arcadeAudio = (() => {
     }
   }
 
-  return {play, voiceLine, stopVoice, applyVoiceVolume};
+  return {play, voiceLine, stopVoice, applyVoiceVolume, activateMusic, syncMusic};
 })();
