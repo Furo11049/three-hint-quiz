@@ -1363,6 +1363,7 @@ button.collection-card:hover { border-color: var(--display-light); }
   opacity: .69;
 }
 .hero-mascot .figure-stage { margin-inline: auto; }
+.figure-stage-empty::after { display: none; }
 .collection-card .figure-stage { width: min(100%, 100px); margin-top: 3px; }
 .collection-card:not(.locked) .figure-stage {
   background: radial-gradient(ellipse at 44% 47%, color-mix(in srgb, var(--display-light) 24%, transparent), transparent 68%);

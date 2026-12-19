@@ -162,7 +162,6 @@ const arcade = (() => {
 
   function homeIntro(total) {
     const companion = roster.get(state.companion);
-    const feature = companion || roster.get("mofumaru");
     const free = starterTickets(state);
     return `<section class="home-hero">
       <div class="hero-copy">
@@ -176,9 +175,10 @@ const arcade = (() => {
           </dl>
         </div>` : ""}
       </div>
-      <div class="hero-mascot" style="--character-color:${feature.color}">
-        ${displayFigure(feature)}
-        <div class="hero-name">${companion ? '<span>あいぼう</span>' : ""}<strong>${feature.name}</strong></div>
+      <div class="hero-mascot">
+        ${companion ? `${displayFigure(companion)}
+          <div class="hero-name"><span>あいぼう</span><strong>${companion.name}</strong></div>`
+          : '<span class="figure-stage figure-stage-empty" aria-hidden="true"></span>'}
       </div>
     </section>
     ${free || !companion ? `<button class="secondary home-prize" onclick="arcade.navigate('play')">${free ? "無料ガチャを ひく（のこり " + free + "回）" : state.pending || !state.tickets ? "あそびばへ" : "ガチャで あいぼうを みつける"} <span aria-hidden="true">›</span></button>` : ""}`;
