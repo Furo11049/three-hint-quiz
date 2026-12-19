@@ -10,6 +10,10 @@
   const codeIn = $("record-code-in");
   const copyButton = $("copy-record");
   const linkButton = $("copy-record-link");
+  const linkOutRow = $("record-link-out-row");
+  const linkOut = $("record-link-out");
+  const copyMessage = $("record-copy-message");
+  const pasteMessage = $("record-paste-message");
   const recordFile = $("record-file");
   const fileFormat = "three-hint-quiz-save";
   const importButton = $("import-record");
@@ -20,6 +24,8 @@
   let displayedCode = "";
   let dialogVersion = 0;
   let importVersion = 0;
+  let copyVersion = 0;
+  let clipboardWriteDenied = false;
 
   function readJSON(key, fallback) {
     try {
@@ -228,6 +234,8 @@
     setPending(null, "");
     codeIn.value = incoming;
     codeOut.value = "";
+    linkOutRow.hidden = true;
+    copyMessage.textContent = pasteMessage.textContent = "";
     displayedCode = "";
     copyButton.disabled = linkButton.disabled = true;
     dialog.showModal();
@@ -255,37 +263,76 @@
     return displayedCode;
   }
 
-  async function copyText(text, success) {
-    try {
-      await navigator.clipboard.writeText(text);
-      message.textContent = success;
-    } catch {
-      codeOut.value = text;
-      codeOut.focus();
-      codeOut.select();
-      codeOut.setSelectionRange(0, text.length);
-      let copied = false;
-      try { copied = document.execCommand("copy"); } catch {}
-      message.textContent = copied ? success : "選んだ 文字を ながおしして コピーしてね。";
+  function selectText(field) {
+    field.focus({preventScroll: true});
+    field.select();
+    field.setSelectionRange(0, field.value.length);
+  }
+
+  async function copyText(field, button, success) {
+    const version = dialogVersion;
+    const attempt = ++copyVersion;
+    const text = field.value;
+    linkOutRow.hidden = true;
+    copyMessage.textContent = "";
+    if (navigator.clipboard?.writeText && !clipboardWriteDenied) {
+      try {
+        await navigator.clipboard.writeText(text);
+        if (dialog.open && version === dialogVersion && attempt === copyVersion) copyMessage.textContent = success;
+        return;
+      } catch {
+        clipboardWriteDenied = true;
+      }
     }
+    if (!dialog.open || version !== dialogVersion || attempt !== copyVersion) return;
+    linkOutRow.hidden = field !== linkOut;
+    selectText(field);
+    // A repeated click can run this fallback before the browser's click permission expires.
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch {}
+    if (copied) {
+      button.focus({preventScroll: true});
+      linkOutRow.hidden = true;
+    }
+    copyMessage.textContent = copied ? success : "文字を 長押しして「コピー」。パソコンでは Ctrl+C または ⌘+C。";
   }
 
   copyButton.onclick = () => {
     codeOut.value = currentCode();
-    copyText(codeOut.value, "きろくコードを コピーしたよ。");
+    copyText(codeOut, copyButton, "きろくコードを コピーしたよ。");
   };
   linkButton.onclick = () => {
     const code = currentCode();
     codeOut.value = code;
     const url = new URL("./", location.href);
     url.hash = "r=" + encodeURIComponent(code);
-    copyText(url.href, "ひきつぎリンクを コピーしたよ。つぎの 端末で ひらいてね。");
+    linkOut.value = url.href;
+    copyText(linkOut, linkButton, "ひきつぎリンクを コピーしたよ。つぎの 端末で ひらいてね。");
   };
 
   codeIn.addEventListener("input", () => {
     importVersion++;
+    pasteMessage.textContent = "";
     setPending(null, "");
   });
+
+  $("paste-record").onclick = async () => {
+    const version = dialogVersion;
+    const attempt = ++importVersion;
+    pasteMessage.textContent = "";
+    setPending(null, "");
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (!text) throw new Error("No copied text");
+      if (!dialog.open || version !== dialogVersion || attempt !== importVersion) return;
+      codeIn.value = text;
+      pasteMessage.textContent = "はりつけたよ。「よみこむ」を おしてね。";
+    } catch {
+      if (!dialog.open || version !== dialogVersion || attempt !== importVersion) return;
+      codeIn.focus();
+      pasteMessage.textContent = "入力らんを 長押しして「貼り付け」。パソコンでは Ctrl+V または ⌘+V。";
+    }
+  };
 
   async function prepareImport(read, errorText) {
     const version = dialogVersion;

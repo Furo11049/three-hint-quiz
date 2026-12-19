@@ -1064,6 +1064,11 @@ dialog::backdrop { background: #030617dc; }
 .settings-audio button { padding-inline: 7px; font-size: .75rem; }
 .settings-audio button[aria-pressed="false"] { color: var(--muted); background: #171f37; }
 .settings-code-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; margin-top: 6px; }
+.settings-import-row { grid-template-columns: minmax(0,1fr) auto auto; }
+.settings-import-row button { padding-inline: 8px; }
+.record-link-out { grid-template-columns: minmax(0,1fr); }
+.record-link-out[hidden] { display: none; }
+.settings-section .record-status:not(:empty) { margin: 5px 0; color: var(--cyan); }
 .settings-code-row input {
   min-width: 0;
   width: 100%;
@@ -1072,6 +1077,8 @@ dialog::backdrop { background: #030617dc; }
   padding: 6px;
   color: var(--ink);
   background: #09152b;
+  -webkit-user-select: text;
+  user-select: text;
 }
 .settings-code-row button, .settings-reset button, #settings-confirm button { font-size: .77rem; }
 .record-link-button { width: 100%; margin-top: 7px; font-size: .83rem; }

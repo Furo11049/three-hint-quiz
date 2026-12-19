@@ -8,9 +8,26 @@
 <meta name="theme-color" content="#080d21">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%92%A1%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="arcade.css?v=20">
+<link rel="stylesheet" href="arcade.css?v=21">
+<style>
+#legacy-browser { display: none; }
+.legacy-browser #legacy-browser { display: block; margin: 24px auto; max-width: 32em; padding: 16px; background: #101c38; color: #fff; font-family: sans-serif; }
+.legacy-browser #legacy-browser a { color: #8aefff; }
+.legacy-browser main, .legacy-browser .tab-bar, .legacy-browser dialog { display: none; }
+</style>
 </head>
 <body>
+<section id="legacy-browser">
+  <h1>スリーヒントクイズ</h1>
+  <p>Internet Explorerで開いています。クイズときろくの引きつぎは、Microsoft EdgeやGoogle Chromeで開いてください。</p>
+  <p><a id="open-in-edge" href="microsoft-edge:https://furo11049.github.io/three-hint-quiz/">Microsoft Edgeで開く</a></p>
+</section>
+<script>
+if (document.documentMode) {
+  document.body.className = "legacy-browser";
+  document.getElementById("open-in-edge").href = "microsoft-edge:" + location.href;
+}
+</script>
 <main>
 <header class="marquee">
   <div class="wordmark"><span aria-hidden="true">✦</span><h1><em>スリーヒント</em>クイズ</h1><span aria-hidden="true">✦</span></div>
@@ -54,10 +71,16 @@
         <input id="record-code-out" type="text" readonly aria-label="きろくコード">
         <button id="copy-record" type="button" disabled>コピー</button>
       </div>
-      <div class="settings-code-row">
+      <div id="record-link-out-row" class="settings-code-row record-link-out" hidden>
+        <input id="record-link-out" type="text" readonly aria-label="ひきつぎリンク">
+      </div>
+      <p id="record-copy-message" class="record-status" role="status"></p>
+      <div class="settings-code-row settings-import-row">
         <input id="record-code-in" type="text" placeholder="コードや リンクを はる" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="きろくコードを 入れる">
+        <button id="paste-record" type="button">はりつけ</button>
         <button id="import-record" type="button">よみこむ</button>
       </div>
+      <p id="record-paste-message" class="record-status" role="status"></p>
       <div class="record-file-actions">
         <p>出たことの ある もんだいの きろくも うつすなら ファイル。</p>
         <div class="record-file-buttons">
@@ -328,6 +351,6 @@ if(nb||score>=m*.85){confetti();[523,659,784,1047].forEach((f,i)=>setTimeout(()=
 showTop();
 </script>
 <script src="quiz-record-code.js?v=1"></script>
-<script src="quiz-settings.js?v=3"></script>
+<script src="quiz-settings.js?v=4"></script>
 </body>
 </html>
