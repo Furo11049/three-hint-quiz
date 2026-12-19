@@ -319,7 +319,6 @@ const arcade = (() => {
         : cabinetFull ? '<p>待っている 景品が いっぱいだよ。クレーンで ねらってみよう。</p><button class="go" onclick="arcade.navigate(\'crane\')">UFOキャッチャーへ</button>'
         : state.tickets ? '<button class="go" onclick="arcade.drawPrize()">ガチャを まわす <small>ガチャ券 1枚</small></button>'
         : '<p class="empty-note">クイズを さいごまで あそんで ガチャ券を もらおう。</p><button class="go" onclick="arcade.navigate(\'home\')">クイズへ</button>'}
-      ${practiceEntry}
     </section>`;
   }
 
