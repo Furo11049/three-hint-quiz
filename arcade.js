@@ -222,17 +222,21 @@ const arcade = (() => {
     const layer = byId("reaction");
     if (layer) {
       layer.style.setProperty("--character-color", character.color);
-      layer.innerHTML = effect(character, lastAction);
+      layer.innerHTML = effect(character, lastAction, true);
+      const celebration = layer.firstElementChild;
+      celebration.addEventListener("animationend", event => {
+        if (event.target === celebration) celebration.remove();
+      });
     }
   }
 
-  function effect(character, index) {
+  function effect(character, index, inQuiz = false) {
     const action = actions[index];
     const finale = character.finale || "";
-    const particleCount = action === "finale" ? 24 : action === "stamp" ? 10 : 3;
+    const particleCount = action === "finale" ? (inQuiz ? 32 : 24) : action === "stamp" ? (inQuiz ? 20 : 10) : inQuiz ? 12 : 3;
     const particles = Array.from({length: particleCount}, (_, i) => {
       const angle = (i * 360 / particleCount) * Math.PI / 180;
-      const distance = 74 + i % 4 * 13;
+      const distance = (inQuiz ? 93 : 74) + i % 4 * 13;
       return `<i style="--dx:${Math.round(Math.cos(angle) * distance)}px;--dy:${Math.round(Math.sin(angle) * distance)}px;--delay:${i % 8 * 35}ms;--spark:hsl(${i * 33} 100% 72%)">${i % 3 === 0 ? "✦" : "✧"}</i>`;
     }).join("");
     return `<div class="effect ${action} ${finale}" aria-hidden="true"><span class="pulse"></span>

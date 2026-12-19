@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#080d21">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%92%A1%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="arcade.css?v=16">
+<link rel="stylesheet" href="arcade.css?v=17">
 </head>
 <body>
 <main>
@@ -78,7 +78,7 @@
 </dialog>
 <script src="characters.js"></script>
 <script src="arcade-audio.js?v=4"></script>
-<script src="arcade.js?v=15"></script>
+<script src="arcade.js?v=16"></script>
 <script src="quiz-questions.js?v=2"></script>
 <script src="quiz-language.js"></script>
 <script>
@@ -194,12 +194,12 @@ function draw(message){
       const style=done&&(label===question.label?"yes":index===picked?"no":"");
       markup+=`<button class="${style||""}" ${done?"disabled":""} onclick="pick(${index})">${displayName(label)}</button>`;
     });
-    markup+="</div>";
+    markup+='<div id="reaction" aria-hidden="true"></div></div>';
   }
   markup+=`</div><div id="res" aria-live="polite">${message}</div>`;
   if(done)markup+=`<div class="answer-note"><strong>💡 ${displayName(question.label)}の まめちしき</strong>${answerDiagram(question)}<p>${spellQuizClue(question.fact,LV)}</p></div>
     <button class="go" onclick="nxt()">${qi===TOT-1?"けっかを みる":"つぎの もんだい"}</button>`;
-  $("app").innerHTML='<section class="arcade-panel quiz-cabinet">'+markup+'<div id="reaction"></div></section>';
+  $("app").innerHTML='<section class="arcade-panel quiz-cabinet">'+markup+'</section>';
 }
 function more(){
   if(document.body.dataset.screen!=="quiz"||done||choicesShown)return;
