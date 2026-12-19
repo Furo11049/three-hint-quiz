@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#080d21">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%92%A1%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="arcade.css?v=19">
+<link rel="stylesheet" href="arcade.css?v=20">
 </head>
 <body>
 <main>
@@ -47,15 +47,24 @@
       </div>
     </section>
     <section class="settings-section" aria-labelledby="record-heading">
-      <h3 id="record-heading">きろくコード</h3>
-      <p>コードを コピーすると、ほかの 端末で つづきから あそべるよ。</p>
+      <h3 id="record-heading">きろくの ひきつぎ</h3>
+      <p>リンクや 短いコードで、ほかの 端末に きろくを うつせるよ。</p>
+      <button id="copy-record-link" class="record-link-button" type="button" disabled>ひきつぎリンクを コピー</button>
       <div class="settings-code-row">
         <input id="record-code-out" type="text" readonly aria-label="きろくコード">
         <button id="copy-record" type="button" disabled>コピー</button>
       </div>
       <div class="settings-code-row">
-        <input id="record-code-in" type="text" placeholder="コードを はる" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="きろくコードを 入れる">
+        <input id="record-code-in" type="text" placeholder="コードや リンクを はる" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="きろくコードを 入れる">
         <button id="import-record" type="button">よみこむ</button>
+      </div>
+      <div class="record-file-actions">
+        <p>出たことの ある もんだいの きろくも うつすなら ファイル。</p>
+        <div class="record-file-buttons">
+          <button id="export-record-file" type="button">ぜんぶの きろくを 保存</button>
+          <button id="choose-record-file" type="button">きろくファイルを ひらく</button>
+          <input id="record-file" type="file" accept=".json,application/json" hidden>
+        </div>
       </div>
     </section>
     <section class="settings-section settings-reset" aria-labelledby="reset-heading">
@@ -318,6 +327,7 @@ window.scrollTo(0,0);arcadeAudio.voiceLine("result","おつかれさま！");
 if(nb||score>=m*.85){confetti();[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f),i*150))}}
 showTop();
 </script>
-<script src="quiz-settings.js?v=2"></script>
+<script src="quiz-record-code.js?v=1"></script>
+<script src="quiz-settings.js?v=3"></script>
 </body>
 </html>

@@ -1074,6 +1074,10 @@ dialog::backdrop { background: #030617dc; }
   background: #09152b;
 }
 .settings-code-row button, .settings-reset button, #settings-confirm button { font-size: .77rem; }
+.record-link-button { width: 100%; margin-top: 7px; font-size: .83rem; }
+.record-file-actions { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 7px; }
+.record-file-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 5px; }
+.record-file-buttons button { padding-inline: 4px; font-size: .75rem; }
 .settings-reset { display: flex; align-items: center; justify-content: space-between; }
 .settings-reset h3 { margin: 0; }
 .settings-reset button, #confirm-settings-action { background: #642d4c; border-color: #ad5f7d; }

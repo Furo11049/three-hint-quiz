@@ -9,11 +9,15 @@
   const codeOut = $("record-code-out");
   const codeIn = $("record-code-in");
   const copyButton = $("copy-record");
+  const linkButton = $("copy-record-link");
+  const recordFile = $("record-file");
+  const fileFormat = "three-hint-quiz-save";
   const importButton = $("import-record");
   const confirmPanel = $("settings-confirm");
   const confirmButton = $("confirm-settings-action");
   const message = $("settings-message");
   let pendingAction = null;
+  let displayedCode = "";
   let dialogVersion = 0;
   let importVersion = 0;
 
@@ -83,9 +87,7 @@
   $("music-volume").oninput = event => applyAudio({...audioSettings(), musicVolume: event.target.valueAsNumber / 100}, true);
 
   function checksum(bytes) {
-    let hash = 0x811c9dc5;
-    for (const value of bytes) hash = Math.imul(hash ^ value, 0x01000193);
-    return (hash >>> 0).toString(16).padStart(8, "0");
+    return quizRecordCode.checksum(bytes).toString(16).padStart(8, "0");
   }
 
   function base64(bytes) {
@@ -163,8 +165,13 @@
       Array.isArray(starter.queue) && starter.queue.length <= starter.drawn && starter.queue.every(validPrize);
   }
 
-  async function writeCode() {
-    const raw = new TextEncoder().encode(JSON.stringify(snapshot()));
+  async function writeCode(record) {
+    try {
+      return quizRecordCode.encode(record);
+    } catch {
+      // Older score layouts can still be saved in the full format.
+    }
+    const raw = new TextEncoder().encode(JSON.stringify(record));
     if (raw.length > maxBytes) throw new Error("Record is too large");
     const compressed = typeof CompressionStream === "function";
     const bytes = compressed ? await transfer(raw, "pack") : raw;
@@ -173,7 +180,17 @@
 
   async function readCode(text) {
     if (text.length > maxBytes * 2) throw new Error("Record is too large");
-    const parts = /^THQ1-([ZR])-([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(text.trim());
+    let code = text.trim();
+    if (/^https?:\/\//i.test(code)) {
+      const fragment = new URL(code).hash;
+      code = decodeURIComponent(fragment.startsWith("#r=") ? fragment.slice(3) : "");
+    }
+    if (/^Q2/i.test(code.normalize("NFKC"))) {
+      const record = quizRecordCode.decode(code);
+      if (!validate(record)) throw new Error("Invalid game record");
+      return record;
+    }
+    const parts = /^THQ1-([ZR])-([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(code.replace(/\s/g, ""));
     if (!parts) throw new Error("Unknown record code");
     let bytes = Uint8Array.from(atob(parts[2].replace(/-/g, "+").replace(/_/g, "/")), char => char.charCodeAt(0));
     if (bytes.length > maxBytes || checksum(bytes) !== parts[3]) throw new Error("Invalid record checksum");
@@ -206,55 +223,108 @@
     }
   }
 
-  $("open-settings").onclick = async () => {
+  async function openSettings(incoming = "") {
     const version = ++dialogVersion;
     setPending(null, "");
-    codeIn.value = "";
+    codeIn.value = incoming;
     codeOut.value = "";
-    copyButton.disabled = true;
+    displayedCode = "";
+    copyButton.disabled = linkButton.disabled = true;
     dialog.showModal();
+    if (incoming) prepareImport(() => readCode(incoming), "ひきつぎリンクを よめなかったよ。");
     try {
-      const code = await writeCode();
+      const code = await writeCode(snapshot());
       if (dialog.open && version === dialogVersion) {
-        codeOut.value = code;
-        copyButton.disabled = false;
+        codeOut.value = displayedCode = code;
+        copyButton.disabled = linkButton.disabled = false;
       }
     } catch {
-      if (dialog.open && version === dialogVersion) message.textContent = "きろくコードを 作れなかったよ。";
+      if (!incoming && dialog.open && version === dialogVersion) message.textContent = "きろくコードを 作れなかったよ。ファイルで 保存してね。";
     }
-  };
+  }
+
+  $("open-settings").onclick = () => openSettings();
   $("close-settings").onclick = () => dialog.close();
   dialog.addEventListener("close", () => {
     dialogVersion++;
     setPending(null, "");
   });
-  copyButton.onclick = async () => {
+
+  function currentCode() {
+    try { displayedCode = quizRecordCode.encode(snapshot()); } catch {}
+    return displayedCode;
+  }
+
+  async function copyText(text, success) {
     try {
-      await navigator.clipboard.writeText(codeOut.value);
-      message.textContent = "きろくコードを コピーしたよ。";
+      await navigator.clipboard.writeText(text);
+      message.textContent = success;
     } catch {
+      codeOut.value = text;
       codeOut.focus();
       codeOut.select();
-      message.textContent = document.execCommand("copy") ? "きろくコードを コピーしたよ。" : "選んだ コードを コピーしてね。";
+      codeOut.setSelectionRange(0, text.length);
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch {}
+      message.textContent = copied ? success : "選んだ 文字を ながおしして コピーしてね。";
     }
+  }
+
+  copyButton.onclick = () => {
+    codeOut.value = currentCode();
+    copyText(codeOut.value, "きろくコードを コピーしたよ。");
+  };
+  linkButton.onclick = () => {
+    const code = currentCode();
+    codeOut.value = code;
+    const url = new URL("./", location.href);
+    url.hash = "r=" + encodeURIComponent(code);
+    copyText(url.href, "ひきつぎリンクを コピーしたよ。つぎの 端末で ひらいてね。");
   };
 
   codeIn.addEventListener("input", () => {
     importVersion++;
     setPending(null, "");
   });
-  importButton.onclick = async () => {
+
+  async function prepareImport(read, errorText) {
     const version = dialogVersion;
-    const code = codeIn.value;
     const attempt = ++importVersion;
+    setPending(null, "");
     try {
-      const record = await readCode(code);
-      if (dialog.open && version === dialogVersion && attempt === importVersion && code === codeIn.value) {
+      const record = await read();
+      if (dialog.open && version === dialogVersion && attempt === importVersion) {
         setPending({type: "load", record}, `チケット ${record.game.tickets}枚、ずかん ${record.game.owned.length}しゅるい。いまの きろくと 入れかえる？`);
       }
     } catch {
-      if (dialog.open && version === dialogVersion && attempt === importVersion) setPending(null, "きろくコードを よめなかったよ。コードを たしかめてね。");
+      if (dialog.open && version === dialogVersion && attempt === importVersion) setPending(null, errorText);
     }
+  }
+
+  importButton.onclick = () => prepareImport(() => readCode(codeIn.value), "きろくコードを よめなかったよ。コードを たしかめてね。");
+  $("export-record-file").onclick = () => {
+    const data = JSON.stringify({format: fileFormat, version: 1, record: snapshot()});
+    const url = URL.createObjectURL(new Blob([data], {type: "application/json"}));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "three-hint-quiz-save.json";
+    dialog.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    message.textContent = "きろくファイルを ダウンロードしたよ。";
+  };
+  $("choose-record-file").onclick = () => recordFile.click();
+  recordFile.onchange = () => {
+    const file = recordFile.files?.[0];
+    recordFile.value = "";
+    if (!file) return;
+    prepareImport(async () => {
+      if (file.size > maxBytes * 2) throw new Error("Record file is too large");
+      const saved = JSON.parse(await file.text());
+      if (saved?.format !== fileFormat || saved.version !== 1 || !validate(saved.record)) throw new Error("Invalid record file");
+      return saved.record;
+    }, "この きろくファイルは よめなかったよ。");
   };
 
   $("reset-game").onclick = () => {
@@ -281,9 +351,23 @@
           [historyKey, record.seen], [settingsKey, record.audio]
         ].map(([key, value]) => [key, JSON.stringify(value)]));
       }
+      if (location.hash.startsWith("#r=")) history.replaceState(null, "", location.pathname + location.search);
       window.location.reload();
     } catch {
       setPending(null, "この 端末に きろくを 保存できなかったよ。");
     }
   };
+  function openRecordLink() {
+    if (!location.hash.startsWith("#r=")) return;
+    try {
+      const incoming = decodeURIComponent(location.hash.slice(3));
+      if (!dialog.open) openSettings(incoming);
+      else {
+        codeIn.value = incoming;
+        prepareImport(() => readCode(incoming), "ひきつぎリンクを よめなかったよ。");
+      }
+    } catch {}
+  }
+  window.addEventListener("hashchange", openRecordLink);
+  openRecordLink();
 })();
