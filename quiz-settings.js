@@ -148,7 +148,7 @@
   function validPrize(prize) {
     return object(prize) && cast.has(prize.id) && [prize.x, prize.z].every(
       value => Number.isFinite(value) && value >= 0 && value <= 100
-    ) && Number.isFinite(prize.tilt) && Math.abs(prize.tilt) <= 90;
+    ) && Number.isFinite(prize.tilt) && Math.abs(prize.tilt) <= 90 && (!("misses" in prize) || count(prize.misses));
   }
 
   function validate(record) {
@@ -164,7 +164,9 @@
         !game.owned.every(id => count(game.copies[id]) && game.copies[id] > 0) ||
         !Array.isArray(game.watched) || new Set(game.watched).size !== game.watched.length ||
         game.watched.some(id => !game.owned.includes(id)) ||
-        (game.pending !== null && !(validPrize(game.pending) && count(game.pending.misses)))) return false;
+        (game.pending !== null && !(validPrize(game.pending) && count(game.pending.misses))) ||
+        ("craneTickets" in game && !count(game.craneTickets)) ||
+        ("gachaQueue" in game && (!Array.isArray(game.gachaQueue) || game.gachaQueue.length > 30 || !game.gachaQueue.every(validPrize)))) return false;
     const starter = game.starter;
     return object(starter) && count(starter.drawn) && starter.drawn <= 5 &&
       typeof starter.unlocked === "boolean" && (!starter.unlocked || starter.drawn === 5) &&
@@ -341,7 +343,7 @@
     try {
       const record = await read();
       if (dialog.open && version === dialogVersion && attempt === importVersion) {
-        setPending({type: "load", record}, `チケット ${record.game.tickets}枚、ずかん ${record.game.owned.length}しゅるい。いまの きろくと 入れかえる？`);
+        setPending({type: "load", record}, `チケット ${record.game.tickets}枚、クレーン券 ${record.game.craneTickets || 0}枚、ずかん ${record.game.owned.length}しゅるい。いまの きろくと 入れかえる？`);
       }
     } catch {
       if (dialog.open && version === dialogVersion && attempt === importVersion) setPending(null, errorText);
